@@ -6,12 +6,12 @@ El registro [Studio.log.txt](Studio.log.txt) contiene las líneas de resultados 
 
 ## Reproducción
 
-1. Ejecuta `.\tools\check.ps1`. Compila Luau, analiza los módulos compartidos y de lógica pura, ejecuta las diez suites y produce MiningClans_Valle.rbxl. El analizador CLI independiente carece de los tipos del motor. El análisis estático del proyecto completo con tipos de Roblox queda pendiente.
+1. Ejecuta `.\tools\check.ps1`. Compila Luau, analiza los módulos compartidos y de lógica pura, ejecuta las diez suites y produce MiningClans_Actual.rbxl. El analizador CLI independiente carece de los tipos del motor. El análisis estático del proyecto completo con tipos de Roblox queda pendiente.
 2. Ejecuta `python tools/qa.py`, abre **.bin/Pruebas.rbxl** en Studio y pulsa F5 en modo Probar. Abre Salida y busca MC.PASS. La copia ejecuta pruebas de servidor y de cliente. Incluye inyección de datos, desplazamientos y comprobaciones de rechazo deliberado. MC.SaveFailed durante la prueba del escritor obsoleto es esperado. Detén con Mayús+F5.
 3. Ejecuta `python tools/multi.py`. Abre **.bin/Multijugador.rbxl**, inicia Servidor y clientes con F7 y conecta dos clientes. Si el contador empieza en cero, pulsa el monitor con +, elige 2 y Añadir. Busca cuatro líneas MC.MULTI PASS en el servidor. Cierra la simulación con el control rojo de finalización. Los ensayos llaman a los servicios del servidor con los dos Player conectados. No automatizan dos personas pulsando botones.
 4. Con el complemento de guardado local instalado, ejecuta `python tools/savecheck.py`. Abre **.bin/Guardar.rbxl** en Studio, pulsa F5 y espera a MC.CHECK PASS snapshot written and read back. Detén, abre el mismo archivo sin regenerar y vuelve a probar. El servidor y el cliente deben indicar que se recuperó la instantánea. Esta prueba usa el espacio Check y datos sintéticos.
 5. Ejecuta `python tools/ui.py`, abre **.bin/Interfaz.rbxl** y pulsa F5. Busca las líneas MC.UI PASS. Este lugar usa datos sintéticos, redirige las acciones a funciones locales y simula tres tamaños de interfaz. Los pagos siguen apagados.
-6. Usa exclusivamente **MiningClans_Valle.rbxl** para jugar y publicar. Los generadores de diagnóstico crean copias aisladas y requieren los ejecutables locales indicados en README.
+6. Usa exclusivamente **MiningClans_Actual.rbxl** para jugar y publicar. Los generadores de diagnóstico crean copias aisladas y requieren los ejecutables locales indicados en README.
 
 ## Resultados de la primera versión
 

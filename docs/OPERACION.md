@@ -12,7 +12,7 @@ El perfil normal se guarda con la clave MiningClansV1Play seguida del identifica
 
 ## Preparar el entorno
 
-1. Desde **MiningClans_Valle.rbxl**, usa Archivo → Publicar en Roblox como y crea una experiencia privada de ensayo separada. Revisa el propietario y evita sobrescribir otro lugar. Mantén un solo lugar y empieza las pruebas con ocho jugadores como máximo. Ocho es el número de minas, no un límite automático de población.
+1. Desde **MiningClans_Actual.rbxl**, usa Archivo → Publicar en Roblox como y crea una experiencia privada de ensayo separada. Revisa el propietario y evita sobrescribir otro lugar. Mantén un solo lugar y empieza las pruebas con ocho jugadores como máximo. Ocho es el número de minas, no un límite automático de población.
 2. Para ensayar persistencia en Studio, solo en una copia de ese entorno, habilita el acceso de Studio a servicios de API en Seguridad y cambia useTestStore a true en Profiles. Vuelve a compilar la copia. Studio usa el prefijo TEST_ y los servidores publicados usan LIVE_ dentro de cada universo. No habilites Studio contra datos de usuarios reales. Consulta [Data stores](https://create.roblox.com/docs/cloud-services/data-stores).
 3. Repite el recorrido dos veces, verifica que se conservan equipo, fichas, inventario, récords y misiones, que no se conserva la geometría y que una segunda carga activa rechaza el acceso. Revisa la salida de servidor y los presupuestos.
 4. En un universo de producción distinto, prepara los recursos de portada, audiencia, cuestionarios, permisos, dispositivos, idioma y límites. Publica primero en privado y habilita acceso público solo después de validar los pendientes de [PRUEBAS](PRUEBAS.md). Conserva una versión del lugar y una copia de configuración por lanzamiento.

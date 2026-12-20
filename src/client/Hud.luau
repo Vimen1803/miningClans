@@ -73,7 +73,7 @@ return function(U)
 	local invite = U.button(hud, 210, 41, 0, 0, "", go("Party"), "pink", 17, true)
 	local inviteText = U.label(invite, 206, 38, 2, 0, "", 18)
 	local note = U.label(hud, 322, 22, 0, 0, "", 14)
-	local income = U.label(strip.coin, 115, 16, 38, 24, "", 15, "CEFF66")
+	local income = U.label(strip:FindFirstChild("coin"), 115, 16, 38, 24, "", 15, "CEFF66")
 	local start = wrap(338, 69)
 	local play = U.button(start, 338, 65, 0, 0, "", function()
 		if d.load + d.mail > 0 then
@@ -299,7 +299,7 @@ return function(U)
 			or T("1/4   Entra en la mina de Piedra", "1/4   Enter the Stone mine")
 		income.Visible = (d.petRate or 0) > 0
         values[1].Size = off(115,income.Visible and 24 or 38)
-        income.Text = "+" .. F(d.petRate) .. "/s"
+        income.Text = "+" .. U.rate(d.petRate) .. "/s"
 	end
 	function U.income(n)
 		if not hud.Visible or d.settings.reduce then

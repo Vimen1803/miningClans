@@ -1,6 +1,6 @@
 # Mining Clans & Pets · Edición Valle
 
-**Entrega local del 20 de diciembre de 2026** · Abre **MiningClans_Valle.rbxl** con Roblox Studio. Usa F5 en modo Probar. La carpeta .bin contiene lugares de prueba que pueden generar saldos ficticios y reiniciar escenarios. Para tu perfil habitual utiliza el archivo de la raíz y espera a que indique **Guardado local** antes de detener la partida.
+**Entrega local del 20 de diciembre de 2026** · Abre **MiningClans_Actual.rbxl** con Roblox Studio. Usa F5 en modo Probar. La carpeta .bin contiene lugares de prueba que pueden generar saldos ficticios y reiniciar escenarios. Para tu perfil habitual utiliza el archivo de la raíz y espera a que indique **Guardado local** antes de detener la partida.
 
 ## Pantallas y referencias
 
@@ -19,7 +19,7 @@ Se revisaron el índice y las 27 imágenes del archivo Interfaces_Roblox_Referen
 
 - **Ascensor** camina a la estación y abre la ventana. También se activa con L o arriba en la cruceta. El número es el progreso común de rotura de bloques. Hacen falta 25 en la planta y participación personal para continuar. El servidor vuelve a validar la cercanía, el acceso y el progreso. Los estratos ya abiertos están disponibles para viajar.
 - **Plaza** devuelve al mercado. Con carga, **Ir a vender** camina al comprador situado bajo la moneda gigante. El puesto de los picos cruzados sirve para comprar. La tienda del HUD funciona en cualquier lugar. Los otros seis edificios son la incubadora, el taller de fusión, el grupo, la cartografía, el renacimiento y la galería.
-- **Ingresos de mascotas**. Todas las mascotas que posees generan monedas en línea, incluso al estar quieto, salvo las reservadas para un intercambio. El ingreso por segundo es la raíz del poder base redondeada hacia arriba, multiplicada por tres por cada nivel de variante y por tres al equipar. La fusión conserva los ingresos base de las tres copias. Lumi normal produce 6 por segundo y 18 equipada. El servidor abona monedas enteras cada segundo durante la sesión. Los ingresos quedan guardados en el saldo ordinario. No se genera dinero durante la desconexión ni se contabiliza como ventas o fichas.
+- **Ingresos de mascotas**. Todas las mascotas que posees generan monedas en línea, incluso al estar quieto, salvo las reservadas para un intercambio. El ingreso por minuto es la raíz del poder base redondeada hacia arriba, multiplicada por tres por cada nivel de variante y por tres al equipar. La fusión conserva los ingresos base de las tres copias. Lumi normal produce 6 por minuto y 18 equipada. El HUD muestra 0,1 y 0,3 monedas/s. El servidor acumula fracciones durante la sesión. Los ingresos quedan guardados en el saldo ordinario. No se genera dinero durante la desconexión ni se contabiliza como ventas o fichas.
 - **Minerales**. Las 14 familias usan colores, materiales y patrones distintos de cristales, placas, barras o grupos. El servidor añade grietas en cuatro etapas y desprende piezas de la veta. El cliente dibuja los fragmentos breves sin colisión. Reducir efectos mantiene las grietas y elimina los fragmentos en vuelo.
 - **Controles**. Tab o R1 abre el menú general. M o Y abre Minas. B cierra la ventana. RT, pulsación de ratón o el botón táctil permiten picar. Q o L1 activa el pulso. Al iniciar un desplazamiento asistido se puede cancelar con movimiento manual.
 

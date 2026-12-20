@@ -33,7 +33,7 @@ local function snapshot(u)
 		failed = u.failed,
 		saving = u.saving,
 		cap = R.cap(p, u.pass),
-		petRate = R.petRate(p,u.pass.VIP),
+		petRate = R.petRate(p,u.pass.VIP)/60,
  paidTickets = u.p.paidTickets,
  allowPaidRandom = u.allowPaidRandom==true,
 		load = load,

@@ -36,6 +36,10 @@ return function(U)
 		return (s:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", ""))
 	end
 	U.fmt = fmt
+    function U.rate(n)
+        local value=string.format("%.3f",n or 0)
+        return (value:gsub("0+$",""):gsub("%.$",""))
+    end
 	require(script.Parent:WaitForChild("Hud"))(U)
 	local shade = box(root, "Frame", 1, 1, 0, 0)
 	shade.Name = "Modal"
@@ -179,7 +183,7 @@ return function(U)
 			toast.Visible = false
 			U.shortfall = (...)
 			U.returnPage = U.back
-			U.open("Coins")
+			U.open("Premium")
 			return
 		end
 		if code == "Entered" or (req.op == "lift" and code == "OK") then

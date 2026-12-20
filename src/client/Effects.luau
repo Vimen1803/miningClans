@@ -435,6 +435,16 @@ return function(U)
                 local bob = d.settings.reduce and 0 or math.max(0,math.cos(phase*5))^4
                 local spot=center+dir*(x-3.85+.65*bob)+V(0,2.1+.36*bob,z)
                 at=CFrame.lookAt(spot,spot+dir)*CFrame.Angles(-bob*.38,0,0)
+            elseif d.mine then
+                local side=i%2==1 and 1 or -1
+                local phase=t+i*1.27
+                local lane=(math.floor(phase/5)+math.floor((i-1)/2)*2)%6
+                local z=({10,6,2,-2,-6,-10})[lane+1]
+                local x=(math.abs(z)==2 and 14 or 10)
+                local dir=V(side,0,0)
+                local bob=d.settings.reduce and 0 or math.max(0,math.cos(phase*5))^4
+                local spot=d.mine.center+dir*(x-3.85+.65*bob)+V(0,2.1+.36*bob,z)
+                at=CFrame.lookAt(spot,spot+dir)*CFrame.Angles(-bob*.38,0,0)
             elseif root.AssemblyLinearVelocity.Magnitude < 1 then
 				at = at * CFrame.Angles(0, math.pi, 0)
 			end

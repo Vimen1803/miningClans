@@ -17,6 +17,6 @@ foreach($suite in 'math','core','social','progress','commerce','trading','balanc
  & $luau "tests/$suite.luau"
  if ($LASTEXITCODE) {throw "Test failed $suite"}
 }
-& $rojo build -o MiningClans_Valle.rbxl
+& $rojo build -o MiningClans_Actual.rbxl
 if ($LASTEXITCODE) {throw 'Rojo build'}
 

@@ -286,7 +286,9 @@ return function(C, M)
 		end
 		local elapsed = math.min(10, now - clock.last)
 		clock.last = now
-		local amount = math.min(C.maxBalance - p.coins, elapsed * R.petRate(p,vip))
+		clock.carry=(clock.carry or 0)+elapsed*R.petRate(p,vip)
+        local amount=math.min(C.maxBalance-p.coins,math.floor(clock.carry/60))
+        clock.carry%=60
 		p.coins += amount
 		return amount
 	end

@@ -52,10 +52,6 @@ return function(U)
 			U.open(page)
 			return
 		end
-		U.toast(
-			mine and U.T("Al ascensor • Muévete para cancelar", "To the lift • Move to cancel")
-				or U.T("Al puesto • Muévete para cancelar", "To the stand • Move to cancel")
-		)
 		local path = paths:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 5 })
 		local ok = pcall(function()
 			path:ComputeAsync(root.Position, point + offset)
