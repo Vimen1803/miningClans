@@ -226,9 +226,9 @@ RS.Update.OnClientEvent:Connect(function(kind, a, b, ...)
 	elseif kind == "impact" then
 		U.impact(a, b, ...)
 	elseif kind == "notice" then
-		U.toast(U.message(a, b, ...) or "✓")
+		U.feedback(U.message(a, b, ...) or "✓")
 	elseif kind == "social" then
-		U.toast(a .. " • " .. (U.message(b) or "✓"))
+		U.feedback(a .. " • " .. (U.message(b) or "✓"))
 	end
 end)
 local function target()
@@ -350,12 +350,12 @@ task.spawn(function()
 				U.target.Visible = false
 			end
 			if (U.down or tap or locked) and os.clock() >= (U.next or 0) then
-				if d.load >= d.cap then
-					U.toast(U.message("FullBag"))
+				if d.load >= d.cap and special ~= "Boss" then
+					U.feedback(U.message("FullBag"))
 					U.down = false
 					releaseTarget()
 				elseif dist > 18 then
-					U.toast(T("Acércate a la veta", "Move closer to the ore"))
+					U.feedback(T("Acércate a la veta", "Move closer to the ore"))
 					U.down = false
 					releaseTarget()
 				elseif reach > U.C.reach - 0.35 then
@@ -374,7 +374,7 @@ task.spawn(function()
 						local dest = part.Position + axis * (part.Size * 0.5 + Vector3.new(1.95, 0, 1.95))
 						hum:MoveTo(Vector3.new(dest.X, root.Position.Y, dest.Z))
 					elseif walking and os.clock() > deadline - 0.15 then
-						U.toast(T("Colócate frente al bloque", "Stand in front of the block"))
+						U.feedback(T("Colócate frente al bloque", "Stand in front of the block"))
 						releaseTarget()
 						U.down = false
 					end

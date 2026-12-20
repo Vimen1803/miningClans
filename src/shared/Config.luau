@@ -17,6 +17,8 @@ local C = {
 	maxBag = 300000,
 	inbox = 1000000,
 	bossUnits = 400,
+	bossTickets = 3,
+	bossGems = 10,
 	rebirthLimit = 16,
 	styles = {
 		{ "amber", "Sol de ámbar", "Amber sun", 10, "FFB540", "653C2A" },
@@ -37,16 +39,16 @@ local C = {
 	},
 	sound = "rbxasset://sounds/action_jump_land.mp3",
 	mines = {
-		{ "Piedra", 0, 200, 50, "Cofre Dorado", 100000, "FFB449", { "Piedra", "Carbón", "Hierro", "Oro" } },
-		{ "Amatista", 50000, 500, 100, "Geoda Madre", 500000, "B572FF", { "Cristal azul", "Cuarzo", "Amatista", "Esmeralda" } },
-		{ "Magma", 500000, 800, 100, "Núcleo volcánico", 2000000, "FF5938", { "Basalto", "Obsidiana", "Rubí", "Ópalo de fuego" } },
+		{ "Piedra", 0, 200, 50, "Huevo de oro", 300, "FFB449", { "Piedra", "Carbón", "Hierro", "Oro" } },
+		{ "Amatista", 50000, 500, 100, "Huevo de amatista", 6000, "B572FF", { "Cristal azul", "Cuarzo", "Amatista", "Esmeralda" } },
+		{ "Magma", 500000, 800, 100, "Huevo de lava", 60000, "FF5938", { "Basalto", "Obsidiana", "Rubí", "Ópalo de fuego" } },
 		{
 			"Cósmica",
 			5000000,
 			1400,
 			200,
-			"Cofre ancestral",
-			10000000,
+			"Huevo estelar",
+			300000,
 			"43F4EF",
 			{
 				"Meteorito",
@@ -106,7 +108,7 @@ local C = {
 	},
 	weights = { 70, 25, 5 },
 	ores = {} :: { [string]: any },
-	passes = { VIP = 0, Party = 0, Capacity = 0, ExtraPets = 0 },
+	passes = { VIP = 0, Party = 0, Capacity = 0, ExtraPets = 0, PetCrown = 0, PetWings = 0, AutoBest = 0 },
 	products = {
 		Trail = 0,
 		Speed = 0, Tickets2=0, Tickets10=0, Tickets30=0, Gems25=0, Gems100=0, Gems400=0,

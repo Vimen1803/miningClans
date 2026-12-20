@@ -141,6 +141,16 @@ return function(G)
 		p.Color = rgb(spec[1]):Lerp(tint, rand:NextNumber(0.03, 0.24))
 		p.Material = spec[2] == "bar" and mat.Basalt or mat.Slate
 		local lean = rand:NextNumber(-0.75, 0.75)
+		-- An exposed mineral pocket with broken rock edges and a forked vein.
+		local pocket = part(p, "Matrix", b.pos, V(3.35, 1.52, 0.19), spec[1], mat.Basalt, true)
+		pocket.Color = p.Color:Lerp(rgb("150F29"), 0.52)
+		pocket.CFrame = pivot * CF(0,0,-0.01) * CFrame.Angles(0,0,lean * 0.7)
+		for i = -1, 1, 2 do
+			local vein = part(p, "Inclusion", b.pos, V(0.17, 1.73, 0.17), def.tint, mat.Ice, true)
+			vein.CFrame = pivot * CF(i*0.95, -i*0.89, -0.07) * CFrame.Angles(0,0,0.6+i*0.2)
+			local chip = part(p, "Chip", b.pos, V(0.58,0.51,0.32), def.tint, spec[3], true)
+			chip.CFrame = pivot * CF(-i*1.29, -i*1.25, -0.08) * CFrame.Angles(0.22,0.57,0.81)
+		end
 		-- End faces on the offsets of the gallery remain exposed from the rails.
 		local z = b.pos.Z - b.room.center.Z
 		local sign = math.abs(z) == 10 and math.sign(z)
@@ -169,30 +179,86 @@ return function(G)
 			local width = rand:NextNumber(0.48, 0.81)
 			local spike = spec[2] == "spike"
 			local dims = if spike
-				then V(width, h * length, 0.63)
+				then V(width, h * length, 0.78)
 				elseif spec[2] == "bar" then V(0.48, h * 1.67, 0.42)
 				elseif spec[2] == "slab" then V(0.91, h * 0.66, 0.32)
 				else V(0.87, h, 0.75)
 			local cf = pivot
-				* CF(j * 0.63, lean * j * 0.52 + rand:NextNumber(-0.36, 0.36), -0.06)
+				* CF(j * 0.63, lean * j * 0.52 + rand:NextNumber(-0.36, 0.36), -0.23)
 				* CFrame.Angles(-0.18, rand:NextNumber(-0.58, 0.58), spike and -j * 0.26 or lean + j * 0.18)
 			local gem = part(p, "Vein", b.pos, dims, def.tint, spec[3], true)
 			gem.CFrame = cf
 			gem.Color = tint:Lerp(j % 2 == 0 and rgb("FFFFFF") or rgb("201D39"), rand:NextNumber(0.04, 0.31))
-			if spike and math.abs(j) < 2 then
-				local tip = part(gem, "Facet", b.pos, V(width * 0.72, width * 0.72, 0.58), def.tint, mat.Neon, true)
-				tip.CFrame = cf * CF(0, dims.Y * 0.5, 0) * CFrame.Angles(0, 0, 0.785)
+			if math.abs(j) < 2 then
+				local tip = part(gem, "Facet", b.pos, V(dims.X*0.71, dims.X*0.71, dims.Z*0.83), def.tint, mat.Ice, true)
+				tip.CFrame = cf * CF(0, dims.Y * (spike and 0.5 or 0.25), -0.1) * CFrame.Angles(0, 0.17, 0.785)
+				tip.Color = tint:Lerp(rgb("FFFFFF"), spike and 0.4 or 0.22)
+				local edge = part(gem, "Glint", b.pos, V(0.07, dims.Y*0.63, 0.042), def.tint, mat.Neon, true)
+				edge.Color = tint:Lerp(rgb("FFFFFF"), 0.48)
+				edge.CFrame = cf * CF(-dims.X*0.31, 0, -dims.Z*0.51)
 			end
 			if def.rarity > 1 and j == 0 then
-				gem.Material = mat.Neon
-			end
-			if def.rarity == 3 and math.abs(j) == 2 then
-				gem.Color = rgb("5DEAFE")
-				gem.Material = mat.Neon
+				local jewel = part(gem, "Heart", b.pos, V(0.38,0.38,0.18), def.rarity == 3 and "54EEFF" or def.tint, mat.Neon, true)
+				jewel.CFrame = cf * CF(0,0,-dims.Z/2) * CFrame.Angles(0,0,0.785)
 			end
 		end
 	end
+	-- Horizontal bands form a tapered, faceted shell around a single server hitbox.
+	local profile = {2.15, 3.13, 3.63, 3.84, 3.8, 3.5, 3.05, 2.48, 1.77, 0.87}
+	local function shellFrame(b, ring, angle)
+		return CF(b.pos) * CFrame.Angles(0, angle, 0) * CF(0, ring - 5.5, profile[ring])
+	end
+	local function egg(b, p, color)
+		p.Transparency = 1
+		b.stage = 0
+		local tint = rgb(color)
+		local core = part(p, "Core", b.pos, V(6.6,8.9,6.6), color, mat.Neon, true)
+		core.Shape = Enum.PartType.Ball
+		local light = Instance.new("PointLight", core)
+		light.Color = tint
+		light.Range = 16
+		light.Brightness = 0.8
+		for ring, radius in profile do
+			local slope = ((profile[ring+1] or 0) - (profile[ring-1] or 1)) * 0.5
+			for i = 0, 11 do
+				local band = ring == 4 or ring == 8
+				local tile = part(p, "EggShell", b.pos, V(radius*0.54, math.sqrt(1+slope*slope)+0.05, 0.3),
+					color, band and mat.Metal or mat.Ice, true)
+				tile.CFrame = shellFrame(b, ring, i*math.pi/6) * CFrame.Angles(math.atan(slope), 0, 0)
+				tile.Color = band and rgb("FFBD39") or tint:Lerp(rgb("24143C"), 0.14+((i*3+ring*7)%5)*0.115)
+				if ring == 5 and i%2==0 then
+					local plate = shellFrame(b, ring, i*math.pi/6) * CF(0,0.44,0.24) * CFrame.Angles(0,0,math.pi/4)
+					local gem = part(p, "Gem", b.pos, V(1.47,1.47,0.23), "FFDB66", mat.Metal, true)
+					gem.CFrame = plate
+					local center = part(p, "Gem", b.pos, V(1.08,1.08,0.25), color, mat.Neon, true)
+					center.CFrame = plate * CF(0,0,0.1)
+				end
+			end
+		end
+		for i = -2, 2 do
+			local shard = part(p, "Crown", b.pos, V(0.62, 1.94-math.abs(i)*0.38, 0.65), color, mat.Ice, true)
+			shard.CFrame = CF(b.pos+V(i*0.56,4.92-math.abs(i)*0.2,0)) * CFrame.Angles(0,0.48,-i*0.33)
+			local tip = part(p, "Gem", b.pos, V(0.46,0.46,0.47), "FFF2A5", mat.Neon, true)
+			tip.CFrame = shard.CFrame * CF(0,shard.Size.Y/2,0) * CFrame.Angles(0,0,0.785)
+		end
+	end
 	function G.fracture(b)
+		if b.special == "Boss" then
+			local stage = math.clamp(1 + math.floor((1-b.hp/b.max)*4),1,4)
+			while b.stage < stage do
+				b.stage += 1
+				for side = 0, 1 do
+					local angle = (b.stage - 2.5) * 0.53 + math.pi*side
+					for ring = 2, 9 do
+						local crack = part(b.part, "Fracture", b.pos, V(0.09+b.stage*0.04,1.39,0.15), "FFF4AC", mat.Neon, true)
+						crack.CFrame = shellFrame(b, ring, angle) * CF(0,0,0.26)
+							* CFrame.Angles(math.atan((profile[ring+1]-profile[ring-1])/2),0,ring%2==0 and 0.41 or -0.41)
+					end
+				end
+				b.part.Core.PointLight.Brightness = 0.8 + b.stage * 0.4
+			end
+			return
+		end
 		if not b.pivot then
 			return
 		end
@@ -226,15 +292,11 @@ return function(G)
 		local def = C.ores[b.ore]
 		local primary = C.mines[s.kind][7]
 		local color = ({ "80798B", "766199", "653948", "394669" })[s.kind]
-		local accent = if b.special == "Boss"
-			then "FFCB53"
-			elseif def.rarity == 3 or b.special then "52FCED"
-			else def.tint or primary
 		local p = part(
 			b.room.folder,
 			b.id,
 			b.pos,
-			if b.special == "Boss" then V(8, 6, 6) else V(3.96, 3.96, 3.96),
+			if b.special == "Boss" then V(8, 10, 8) else V(3.96, 3.96, 3.96),
 			color,
 			mat.Slate
 		)
@@ -251,11 +313,7 @@ return function(G)
 		p:SetAttribute("Max", b.hp)
 		p:SetAttribute("Special", b.special)
 		if b.special == "Boss" then
-			for _, i in { -3, 3 } do
-				part(p, "Band", b.pos + V(i, 0, 0), V(0.7, 6.2, 6.2), accent, mat.Metal, true)
-			end
-			part(p, "Lock", b.pos + V(0, 0, 3), V(2, 2, 0.4), accent, mat.Neon, true)
-			part(p, "Lid", b.pos + V(0, 3, 0), V(8.1, 0.45, 6.1), accent, mat.Metal, true)
+			egg(b, p, primary)
 		else
 			seam(b, p, def)
 		end
@@ -266,7 +324,7 @@ return function(G)
 		end
 		local m = C.mines[s.kind]
 		local depth = m[3] - (#m[8] - level + 1) * m[4]
-		local center = s.origin - V(0, (level-1)*m[4]*C.unit, 0)
+		local center = s.origin - V(0, (level - 1) * 100, 0)
 		local folder = Instance.new("Model")
 		folder.Name = "Chamber" .. level
 		folder.Parent = s.folder
@@ -277,7 +335,7 @@ return function(G)
 		local function make(name, x, y, z, w, h, d, c, material, decor)
 			return part(folder, name, center + V(x, y, z), V(w, h, d), c, material, decor)
 		end
-		make("Floor", 0, -2, 0, 60, 4, 60, rock, mat.Cobblestone)
+		make("Floor", 0, -1.94, 0, 60, 4, 60, rock, mat.Cobblestone)
 		make("Ceiling", 0, 26, 0, 60, 4, 60, rock)
 		for _, i in { -1, 1 } do
 			make("Wall", i * 29, 12, 0, 2, 26, 60, rock)
@@ -386,7 +444,7 @@ return function(G)
 			room = room,
 			level = level,
 			ore = ore,
-			pos = room.center + (kind == "Boss" and V(0, 3, -21) or V(6, 2, -21)),
+			pos = room.center + (kind == "Boss" and V(0, 5, -21) or V(6, 2, -21)),
 			max = if kind == "Boss" then C.mines[s.kind][6] else C.ores[ore].hp * 4,
 		}
 		s.nodes[b.id] = b

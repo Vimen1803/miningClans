@@ -35,6 +35,8 @@ if game:GetService("RunService"):IsStudio() then
 		assert(A.reply(b, next(b.pending), "yes") == "Expired")
 		table.clear(b.pending)
 		assert(A.invite(a, b.key, "party") == "OK" and A.reply(b, next(b.pending), "yes") == "OK")
+		assert(A.join(b, s.id) == "LiftNear")
+		G.leave(b)
 		assert(A.join(b, s.id) == "Denied")
 		assert(A.invite(a, b.key, "visit") == "OK" and A.reply(b, next(b.pending), "yes") == "Entered")
 		print("MC.MULTI PASS isolation, party, invitation lifecycle, join")
@@ -54,19 +56,7 @@ if game:GetService("RunService"):IsStudio() then
 		local second = A.hit(b, s.id, node.id, "11")
 		assert(second == "Hit", second)
 		assert(b.factor == 1.25)
-		local prev = G.fire
-		local seen = {}
-		G.fire = function(receiver, code, ...)
-			if code == "pulse" then
-				seen[receiver.key] = true
-			end
-			prev(receiver, code, ...)
-		end
-		assert(A.pulse(a, s.id) == "Pulse" and seen[a.key] and seen[b.key])
-		assert(A.pulse(a, s.id) == "Wait")
-		assert(A.pulse(b, other.id) == "Denied")
-		G.fire = prev
-		print("MC.MULTI PASS party shared pulse, cooldown and isolation")
+		assert(A.lift(a, s.id, "plaza") == "LiftNear")
 		assert(A.hit(a, s.id, node.id, "12") == "Miss")
 		assert(s.progress[1] == 1 and R.load(a.p.ore) + R.load(b.p.ore) == 1)
 		print("MC.MULTI PASS shared break, active bonus, duplicate hit")

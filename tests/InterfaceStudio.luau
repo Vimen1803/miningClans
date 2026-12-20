@@ -8,7 +8,7 @@ U.request = function(req)
 	assert(type(req.op) == "string" and req.id)
 	U.requested = req.op
 end
-U.walkToLift = function()
+U.walkToPlot = function()
 	U.walked = true
 end
 U.walkToSale = function()
@@ -35,7 +35,6 @@ d.mine = {
 	bossHP = 72000,
 	contribution = 13000,
 	timer = 620,
-	pulseAt = 0,
 	factor = 1,
 }
 d.people[friend] = { name = "Miner" }
@@ -47,6 +46,9 @@ d.quote = 108
 d.petRate = 30
 d.credits.Speed = 1
 d.pass.VIP = true
+d.pass.PetCrown = true
+d.pass.PetWings = true
+d.pass.AutoBest = true
 d.cosmetics.trail = true
 d.team = { lead = meKey, order = { meKey, friend } }
 d.daily[1] = d.dailyGoals[1]
@@ -123,8 +125,8 @@ do
 	U.confirm("Test", pair[1], "pick", 2)
 	U.waiting = { op = pair[1], id = "mock" }
 	U.answer("mock", pair[2], 500)
-	if pair[2] == "Funds" then
-		assert(U.page == "Coins")
+	if pair[2] == "Funds" or pair[2] == "Tickets" then
+		assert(U.page == "Premium")
 	end
 	assert(not U.waiting)
 	U.open(nil)
@@ -137,6 +139,9 @@ assert(U.requested == "lift")
 U.open(nil)
 d.mine = nil
 U.hud()
+U.open("Explore")
+inspect(U.root.Modal.Window.Content)
+assert(U.walked)
 U.open("Sell")
 inspect(U.root.Modal.Window.Content)
 d.trade.review = d.now + 5
@@ -153,5 +158,23 @@ U.tab = "bag"
 U.open("Shop")
 inspect(U.root.Modal.Window.Content)
 print("MC.UI PASS error states, sell, review, invite, bags", pressed)
+d.settings.reduce = false
+for _, kind in {"Hatched","Fused"} do
+	U.pet = "lumi"
+	U.reveal = kind
+	U.fused = kind == "Fused"
+	d.pets.lumi.v = U.fused and 2 or 1
+	U.open("Reveal")
+	task.wait(1.95)
+	local reward = U.root.Modal.Window.Content:FindFirstChildWhichIsA("ViewportFrame", true)
+	assert(reward and reward.ImageTransparency == 0 and reward.Size.X.Offset == 184)
+	print("MC.UI PASS animated reward",kind)
+end
+U.reveal = "Fused"
+U.open("Reveal")
+task.wait(0.13)
+U.open(nil)
+task.wait(1)
+print("MC.UI PASS close during fusion")
 U.testSize(nil)
 U.open("Goals")

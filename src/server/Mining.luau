@@ -37,7 +37,8 @@ return function(G)
 					ore = b.ore,
 					n = n + (active and math.floor(n * 0.25) or 0),
 					bonus = b.bonus[k],
-					tickets = s.kind,
+					tickets = C.bossTickets * s.kind,
+					gems = C.bossGems * s.kind,
 				}
 			elseif n > 0 and v then
 				local p = v.p
@@ -45,7 +46,7 @@ return function(G)
 					p.daily[1] += 1
 					p.weekly[1] += 1
 					p.blocks += 1
-					if p.blocks % 50 == 0 then
+					if M.nextTicket(p.blocks - 1) == p.blocks then
 						p.tickets += 1
 					end
 					G.touch(v)
@@ -121,7 +122,7 @@ return function(G)
 		then
 			return "Miss"
 		end
-		if R.load(p.ore) >= R.cap(p, u.pass) or R.load(p.mail) > C.inbox - C.bossUnits * 2 then
+		if (b.special ~= "Boss" and R.load(p.ore) >= R.cap(p, u.pass)) or R.load(p.mail) > C.inbox - C.bossUnits * 2 then
 			return "FullBag"
 		end
 		if b.special ~= "Boss" then
@@ -183,7 +184,7 @@ return function(G)
 			end
 			b.hits += 1
 			if b.hits == 3 then
-				b.part.Color = Color3.fromRGB(57, 196, 211)
+				b.part.Color = b.part.Color:Lerp(Color3.fromHex(C.ores[b.ore].tint), 0.26)
 				b.part:SetAttribute("Crack", true)
 			end
 		end
@@ -193,7 +194,7 @@ return function(G)
 		end
 		for _, v in s.members do
 			if v.level == b.level then
-				G.fire(v, "impact", b.pos, dmg, b.hp, crit, pet ~= nil, u.key, b.face or Vector3.zAxis, b.ore, b.max)
+				G.fire(v, "impact", b.pos, dmg, b.hp, crit, pet ~= nil, u.key, b.face or Vector3.zAxis, b.ore, b.max, b.special == "Boss")
 			end
 		end
 		if b.hp == 0 then

@@ -191,7 +191,11 @@ return function(U: any)
 					.. T("Nueva mina ", "New mine ")
 					.. on(d.ach.mine)
 			)
-			text(T("Bloques hasta la próxima ficha • ", "Blocks to next ticket • ") .. (50 - d.blocks % 50))
+			local goal = require(U.rs.Shared.Math).nextTicket(d.blocks)
+			local reward = U.strip(56, "lilac")
+			U.art(reward, "ticket", 35, 27, 55, -8)
+			local update = U.meter(reward, U.width - 96, 29, 66, 13)
+			update(d.blocks, goal, T("Siguiente ficha  ", "Next ticket  ") .. d.blocks .. " / " .. goal)
 			if C.flags.community then
 				text(
 					T("Fiesta del servidor • ", "Server celebration • ")
@@ -328,13 +332,12 @@ return function(U: any)
 				{ "volume", T("Volumen", "Volume") },
 				{ "reduce", T("Reducir efectos", "Reduce effects") },
 				{ "invite", T("Invitaciones", "Invitations") },
-				{ "guide", T("Tutorial", "Tutorial") },
 			}
 		do
 			local k = entry[1]
 			local value = d.settings[k]
 			local r = U.strip(68, "ice")
-			local icon = ({ lang = "Globe", volume = "Pulse", reduce = "Style", invite = "Party", guide = "Help" })[k]
+			local icon = ({ lang = "Globe", volume = "Pulse", reduce = "Style", invite = "Party" })[k]
 			U.art(r, icon, 36, 32, 54, -7)
 			U.label(r, U.width - 215, 59, 68, 2, entry[2], 21)
 			local caption = if type(value) == "boolean"

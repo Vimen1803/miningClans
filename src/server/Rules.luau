@@ -43,9 +43,9 @@ return function(C, M)
 			talents = { 0, 0, 0 },
 			settings = {
 				invite = true,
+				PetCrown = true, PetWings = true, AutoBest = true,
 				volume = 2,
 				reduce = false,
-				guide = true,
 
 				display = false,
 				skin = false,
@@ -89,6 +89,7 @@ return function(C, M)
 		fill(p, R.new())
 		p.version = 2
 		p.settings.auto = nil
+		p.settings.guide = nil
 		for _, k in { "coins", "tickets", "gems", "reb", "credit", "mailCredit", "blocks", "speedUntil" } do
 			assert(M.valid(p[k], C.maxBalance), k)
 		end
@@ -258,11 +259,14 @@ return function(C, M)
 		if p.delivery[job.id] then
 			return true
 		end
+		-- Old queued mail may predate the gem bonus.
+		if p.tickets + job.tickets > C.maxBalance or p.gems + (job.gems or 0) > C.maxBalance then return false end
 		if not R.add(p, pass, job.ore, job.n, job.bonus) then
 			return false
 		end
 		p.delivery[job.id] = true
 		p.tickets += job.tickets
+		p.gems += job.gems or 0
 		p.daily[3] += 1
 		return true
 	end
@@ -305,6 +309,7 @@ return function(C, M)
 			return "Denied"
 		end
 		if p.tickets < egg[1] then
+            if #egg > 2 and not allowPaidRandom then return "EarnedOnly" end
             return "Tickets",egg[1]
         end
         local paid = if #egg == 2 then math.min(p.paidTickets,egg[1]) else math.max(0,egg[1]-(p.tickets-p.paidTickets))
@@ -356,7 +361,10 @@ return function(C, M)
 			end
 		end
 		table.sort(keys, function(a, b)
-			local x, y = R.power(p.pets[a]), R.power(p.pets[b])
+			local function rate(pet)
+				return M.petRate(C.eggs[pet.e][pet.s][3], pet.v, false)
+			end
+			local x, y = rate(p.pets[a]), rate(p.pets[b])
 			return if x == y then a < b else x > y
 		end)
 		return keys

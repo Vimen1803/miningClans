@@ -91,23 +91,29 @@ return function(U)
 	local fill, track, progress = U.meter(bag, 264, 36, 21, 6)
 	U.art(bag, "bag", 22, 20, 53, -9)
 	local where = U.label(hud, 345, 28, 0, 0, "", 19)
-	local tutorial = wrap(395, 59)
-	local tip = U.button(tutorial, 315, 53, 0, 0, "", function()
-		if d.mine then
-			U.open("Help")
-		elseif d.load + d.mail > 0 then
-			U.walkToSale()
-		elseif d.ach.sell then
-			U.open("Egg")
-		else
-			U.open("Map")
-		end
-	end, "ice", 16, true)
-	U.art(tip, "Help", 27, 25, 57, -6)
-	local hint = U.label(tip, 250, 50, 59, 0, "", 17)
-	local skip = U.button(tutorial, 72, 41, 323, 6, "Saltar", function()
-		U.send("setting", "guide")
-	end, "pink", 16)
+	local status, statusUntil = "", 0
+	function U.hudStatus(msg)
+		status, statusUntil = msg, os.clock() + 2.4
+		U.hud()
+		task.delay(2.45, U.hud)
+	end
+	local tutorial = wrap(286, 96)
+	tutorial.Name = "Guide"
+	local tip = U.button(tutorial, 286, 96, 0, 0, "", function()
+		if d.mine then U.open("Help")
+		elseif d.load + d.mail > 0 then U.walkToSale()
+		elseif d.ach.sell then U.open("Egg")
+		else U.open("Map") end
+	end, "amber", 16, true)
+	local badge = U.box(tip, "Frame", 58, 58, 3, 18)
+	local hint = U.label(tip, 212, 43, 62, 26, "", 17)
+	local stepLabel = U.label(tip, 212, 20, 62, 5, "", 15, "FFFAC9")
+	local steps = {}
+	for i = 1, 5 do
+		steps[i] = U.box(tip, "Frame", 38, 8, 64 + (i-1)*42, 77, "624134")
+		steps[i].Edge.Thickness = 1
+	end
+	local currentStep
 	local health = wrap(265, 57)
 	U.target = health
 	health.Visible = false
@@ -196,18 +202,15 @@ return function(U)
 			strip.Parent = hud
 			center(strip, w - k * 268 - 7, battle and h - 34 or 27, k)
 		end
-		center(note, battle and w / 2 or sx, battle and h - 73 or 68)
+		center(note, battle and w / 2 or w - 164, battle and h - 73 or (d.collection and not next(d.collection) and (dock and 125 or 165) or (dock and 21 or 64)))
 		
 		center(boss, portrait and w / 2 or sx, 47, math.min(1, (w - (portrait and 18 or reserve + 30)) / 454))
 		center(start, w / 2, h - 48, math.min(1, (w - 105) / 345))
 		center(bag, w / 2, h - (battle and 125 or 32), math.min(1, (w - 80) / 289))
 		center(where, w / 2, h - (battle and 162 or 71))
-		center(
-			tutorial,
-			portrait and w / 2 or math.max(w / 2, reserve + math.min(209, w * 0.195)),
-			portrait and 114 or 118,
-			portrait and 0.94 or math.min(1, (w - reserve - (mobile and 201 or 134)) / 402)
-		)
+		local guideScale = portrait and 0.84 or math.clamp((h - 40) / 650, 0.77, 1)
+		local guideRight = w - (narrow and not portrait and 107 or 13)
+		center(tutorial, guideRight - 143 * guideScale, (dock and 16 or 61) + 48 * guideScale, guideScale)
 		center(health, w / 2, h - (battle and 211 or 119), portrait and 0.78 or 1)
 		center(invite, w / 2, h - (mine and 171 or 109))
 		center(touchPad, w - (portrait and 82 or 173), h - (portrait and 198 or 79), portrait and 0.91 or 0.82)
@@ -230,7 +233,7 @@ return function(U)
 	function U.hud()
 		local s = d.mine
 		local battle = s and s.boss == s.level
-		local state = battle and "boss" or s and "mine" or "lobby"
+		local state = (battle and "boss" or s and "mine" or "lobby") .. (next(d.collection) and "done" or "guide")
 		if state ~= layoutState then
 			arrange()
 			layoutState = state
@@ -271,14 +274,16 @@ return function(U)
 			share.Text = T("Tu daño  ", "Your damage  ")
 				.. F(s.contribution)
 				.. "  •  "
-				.. string.format("%.2f%%", 100 * s.contribution / s.bossMax)
+				.. string.format("%.1f%%", 100 * s.contribution / s.bossMax)
+				.. T("  •  Meta 1%  •  ", "  •  Goal 1%  •  ") .. U.C.bossTickets * s.kind .. T(" fichas + ", " tickets + ")
+				.. U.C.bossGems * s.kind .. T(" gemas", " gems")
 		end
 		if s then
 			where.Text = d.load >= d.cap and T("¡Mochila llena! Sigue las vías al ascensor", "Full bag! Follow rails to lift")
 				or U.C.mines[s.kind][1]
 					.. "  •  "
 					.. s.depth
-					.. " m   •   " .. math.min(s.progress,U.C.goal).."/"..U.C.goal.."   ×"
+					.. T(" m   •   Bloques ", " m   •   Blocks ") .. math.min(s.progress,U.C.goal).."/"..U.C.goal.."   ×"
 					.. s.factor
 					.. (s.pass and " +25%" or "")
 					.. (s.boss and not battle and T(" • Jefe ", " • Boss ") .. s.boss or "")
@@ -288,15 +293,28 @@ return function(U)
 				U.paint(progress, U.wasFull and "red" or "lime")
 			end
 		end
-		tutorial.Visible = d.settings.guide
-			and not battle
-			and not next(d.collection)
-			and (not s or (not d.ach.sell and d.load == 0))
-		skip.Caption.Text = T("Saltar", "Skip")
-		hint.Text = s and T("2/4   Mantén pulsado para picar", "2/4   Hold to mine")
-			or cargo > 0 and T("3/4   Vende en el puesto amarillo", "3/4   Sell at the yellow stand")
-			or d.ach.sell and T("4/4   Abre tu primer huevo", "4/4   Hatch your first egg")
-			or T("1/4   Entra en la mina de Piedra", "1/4   Enter the Stone mine")
+		if os.clock() < statusUntil then note.Text = status end
+		tutorial.Visible = not battle and not next(d.collection)
+		if tutorial.Visible then
+			local step = s and (cargo > 0 and 3 or 2) or cargo > 0 and 4 or d.ach.sell and 5 or 1
+			local goal = ({
+				{"Gate1", "Entra en la mina de Piedra", "Enter the Stone mine"},
+				{"pick", "Mantén pulsado un bloque", "Hold on a block to mine"},
+				{"Map", "Sigue las vías al ascensor", "Follow the tracks to the lift"},
+				{"coin", "Vende en el puesto amarillo", "Sell at the yellow stand"},
+				{"Egg", "Abre tu primer huevo", "Hatch your first egg"},
+			})[step]
+			if currentStep ~= step then
+				badge:ClearAllChildren()
+				U.art(badge, goal[1], 29, 29, 50, -9)
+				currentStep = step
+				for i, dot in steps do
+					U.motion(dot, 0.2, {BackgroundColor3=Color3.fromHex(i < step and "69FA47" or i == step and "FFFFFF" or "624134")})
+				end
+			end
+			stepLabel.Text = T("Primeros pasos", "First steps") .. "   " .. step .. "/5"
+			hint.Text = T(goal[2], goal[3])
+		end
 		income.Visible = (d.petRate or 0) > 0
         values[1].Size = off(115,income.Visible and 24 or 38)
         income.Text = "+" .. U.rate(d.petRate) .. "/s"

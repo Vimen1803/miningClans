@@ -6,11 +6,17 @@ return function(G)
 	function A.equip(u, k, i)
 		return R.buy(u.p, u.pass, k, tonumber(i), true)
 	end
+	local function equipAfterReward(u, code, id)
+		if (code == "Hatched" or code == "Fused") and u.pass.AutoBest and u.p.settings.AutoBest then
+			A.pet(u, "best")
+		end
+		return code, id
+	end
 	function A.hatch(u, e)
-		return R.hatch(u.p, tonumber(e), math.random(100), G.id(), os.time(),u.allowPaidRandom)
+		return equipAfterReward(u, R.hatch(u.p, tonumber(e), math.random(100), G.id(), os.time(),u.allowPaidRandom))
 	end
 	function A.fuse(u, a, b, c)
-		return R.fuse(u.p, a, b, c, G.id(), os.time())
+		return equipAfterReward(u, R.fuse(u.p, a, b, c, G.id(), os.time()))
 	end
 	function A.pet(u, op, id)
 		local p = u.p
@@ -43,6 +49,7 @@ return function(G)
 	end
 	function A.setting(u, key)
 		local settings = u.p.settings
+		if C.passes[key] and not u.pass[key] then return "Denied" end
 		if key == "lang" then
 			settings.lang = if settings.lang == "es" then "en" else "es"
 		elseif key == "volume" then

@@ -53,7 +53,14 @@ function M.split(damage: { [string]: number }, units: number): { [string]: numbe
 	return out
 end
 function M.petRate(base: number, variant: number, equipped: boolean): number
-	return math.ceil(math.sqrt(base)) * 3 ^ (variant - 1) * (if equipped then 3 else 1)
+	return math.ceil(math.sqrt(base)) * 4 ^ (variant - 1) * (if equipped then 3 else 1)
+end
+-- Introductory ticket rewards, then the regular 50-block cycle.
+function M.nextTicket(blocks: number): number
+	for _, milestone in {5, 15, 25} do
+		if blocks < milestone then return milestone end
+	end
+	return blocks + 50 - blocks % 50
 end
 function M.petSlots(vip:boolean?,extra:boolean?):number
  return 3+(if vip then 1 else 0)+(if extra then 3 else 0)

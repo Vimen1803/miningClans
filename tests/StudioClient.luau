@@ -10,7 +10,7 @@ if game:GetService("RunService"):IsStudio() then
 	end
 	for _, page in
 		{
-			"Menu",
+			"Menu", "Explore",
 			"Talent",
 			"Trade",
 			"Map",
@@ -61,7 +61,7 @@ if game:GetService("RunService"):IsStudio() then
 	repeat
 		task.wait(0.1)
 	until not U.waiting
-	assert(U.page == "Coins" and U.shortfall == 500 and d.coins == 0)
+	assert(U.page == "Premium" and U.shortfall == 500 and d.coins == 0)
 	print("MC.PASS insufficient coins opens packs with correct shortfall")
 	U.open(nil)
 	request("create", "1")
@@ -102,7 +102,13 @@ if game:GetService("RunService"):IsStudio() then
 	U.open("Premium")
 	U.open(nil)
 	print("MC.PASS underground store, sale rejected and cargo intact")
-	request("hub")
+	request("lift", d.mine.id, "plaza")
+	assert(d.mine, "Lift allowed from far away")
+	local hum = me.Character:FindFirstChildOfClass("Humanoid")
+	hum:MoveTo(d.mine.center + Vector3.new(0,3,20))
+	assert(hum.MoveToFinished:Wait(), "Walk to lift")
+	request("lift", d.mine.id, "plaza")
+	assert(not d.mine, "Could not leave using lift")
 	task.wait(1)
 	U.walkToSale()
 	assert(U.page == "Sell", "Route to physical seller")
@@ -125,11 +131,11 @@ if game:GetService("RunService"):IsStudio() then
 	repeat
 		task.wait(0.05)
 		if d.coins ~= last then
-			assert(d.petRate == 18 and d.coins - last == 18, "1s income")
+			assert(d.petRate == 0.3 and d.coins - last == 1, "1s income")
 			n += 1
 			last = d.coins
 		end
-	until n >= 5 or os.clock()-first > 7
-	assert(n == 5, "income cadence")
+	until n >= 3 or os.clock()-first > 14
+	assert(n == 3 and os.clock()-first >= 8, "income cadence")
 	print("MC.PASS online pet income", d.petRate, d.coins - startCoins, n, os.clock()-first)
 end

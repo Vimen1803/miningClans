@@ -9,16 +9,14 @@ for run = 1, 80 do
 	local level = 1
 	local n = 0
 	local t = 0
-	local power = 0
+	local clock = {last=0}
+	p.tickets = 1
 	local function egg()
 		while p.tickets > 0 and R.count(p.pets) < 50 do
 			R.hatch(p, 1, math.random(100), tostring(R.count(p.pets)), 0)
 		end
-		power = 0
 		for i, id in R.order(p) do
-			if i <= 3 then
-				power += R.power(p.pets[id]) / 2
-			end
+			p.pets[id].equipped = i <= 3
 		end
 	end
 	local first = false
@@ -26,16 +24,19 @@ for run = 1, 80 do
 		local roll = math.random(100)
 		local key = "1_" .. level .. "_" .. (roll <= 70 and 1 or roll <= 95 and 2 or 3)
 		local pick = C.picks[p.pick]
-		local sec = math.max(1 / pick[4], C.ores[key].hp / (pick[3] * pick[4] * 1.15 + power))
+		local sec = math.max(1 / pick[4], C.ores[key].hp / (pick[3] * pick[4] * 1.15))
 		R.add(p, {}, key, sec >= 3 and 2 or 1, 1)
 		n += 1
 		t += sec + 0.6
-		if n % 50 == 0 then
+		if M.nextTicket(n-1) == n then
 			p.tickets += 1
 		end
 		if n % 25 == 0 and level < 4 then
 			level += 1
 			t += 7
+		end
+		while clock.last < math.floor(t) do
+			R.petIncome(p,clock,math.min(clock.last+10,math.floor(t)))
 		end
 		if not first or R.load(p.ore) >= R.cap(p, {}) then
 			t += 14
@@ -43,7 +44,6 @@ for run = 1, 80 do
 			if not first then
 				first = true
 				totals[1] += t
-				p.tickets += 1
 			end
 			for _, item in { { "pick", 2 }, { "bag", 2 }, { "pick", 3 }, { "bag", 3 }, { "pick", 4 } } do
 				local typ, i = table.unpack(item)

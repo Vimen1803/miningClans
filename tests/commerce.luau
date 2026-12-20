@@ -25,3 +25,20 @@ local high = R.new()
 high.coins = C.maxBalance
 assert(not R.receipt(high, "Coins500", "over") and not high.receipts.over)
 print("PASS test adapter, retry, lost acknowledgement, five coin packs, ticket separation, cap")
+
+local wallet = R.new()
+assert(R.receipt(wallet, "Tickets10", "tickets"))
+assert(R.receipt(wallet, "Gems25", "gems"))
+assert(R.receipt(wallet, "Gems25", "gems") and wallet.gems == 25)
+assert(R.hatch(wallet,1,1,"restricted",0,false) == "EarnedOnly")
+assert(wallet.tickets==10 and wallet.paidTickets==10)
+assert(R.hatch(wallet,5,1,"lumi",0,false) == "Hatched" and wallet.pets.lumi.bound)
+assert(wallet.tickets==8 and wallet.paidTickets==8)
+local G = {C=C,M=require("../src/shared/Math"),R=R,actions={},id=function() return "auto" end}
+require("../src/server/Progress")(G)
+local u = {p=wallet,pass={}}
+assert(G.actions.setting(u,"AutoBest")=="Denied")
+u.pass.AutoBest = true
+assert(G.actions.hatch(u,"5")=="Hatched" and wallet.pets.auto.equipped)
+assert(G.actions.setting(u,"AutoBest")=="OK" and not wallet.settings.AutoBest)
+print("PASS packs, restricted eggs and automatic equipment")

@@ -75,29 +75,21 @@ return function(U)
 	local layout = Instance.new("UIListLayout", list)
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	local toast = U.tile(root, 404, 48, 0, 0, "deep")
-	toast.ZIndex = 15
-	local toastText = label(toast, 390, 44, 7, 1, "", 19)
-	local toastScale = Instance.new("UIScale", toast)
-	toast.Visible = false
-	local seq = 0
-	function U.toast(msg)
-		seq += 1
-		local v = seq
-		toastText.Text = msg
-		if not (d.settings and d.settings.reduce) then
-			toastScale.Scale = 0.83
-			U.motion(toastScale, 0.23, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- Show actionable errors inside the current header, without floating panels.
+	local statusVersion = 0
+	function U.feedback(msg)
+		if not U.page then
+			U.hudStatus(msg)
+			return
 		end
-		toast.Visible = true
-		if U.page then
-			toast.Position = size(U.w / 2, U.h - 35)
-		else
-			toast.Position = size(U.w / 2, U.h - 161)
-		end
-		task.delay(3, function()
-			if seq == v then
-				toast.Visible = false
+		statusVersion += 1
+		local version = statusVersion
+		title.Text = msg
+		title.TextColor3 = rgb("FFF19A")
+		task.delay(2.4, function()
+			if version == statusVersion then
+				title.Text = U.heading or ""
+				title.TextColor3 = Color3.new(1,1,1)
 			end
 		end)
 	end
@@ -125,7 +117,7 @@ return function(U)
 			U.waiting = nil
 			cancel.Visible = false
 			U.open(nil)
-			U.toast(T("Entrada cancelada", "Entry cancelled"))
+			U.feedback(T("Entrada cancelada", "Entry cancelled"))
 		end
 	end)
 	function U.request(req)
@@ -134,7 +126,6 @@ return function(U)
 			cancel.Visible = true
 		end
 		U.waiting = req
-		U.toast("…")
 		U.rs.Action:FireServer(req.op, req.id, table.unpack(req.args))
 		task.delay(6, function()
 			if U.waiting == req then
@@ -142,7 +133,7 @@ return function(U)
 				cancel.Visible = false
 				if req.op == "join" or req.op == "create" then
 					U.rs.Action:FireServer("cancel", Http:GenerateGUID(false), req.id)
-					U.toast(T("Tiempo agotado. Vuelve a entrar.", "Timed out. Try again."))
+					U.feedback(T("Tiempo agotado. Vuelve a entrar.", "Timed out. Try again."))
 					return
 				end
 				U.retry = req
@@ -173,16 +164,12 @@ return function(U)
 		cancel.Visible = false
 		U.retry = nil
 		retry.Visible = false
-		if
-			code == "Funds"
-			and (req.op == "buy" or req.op == "fuse")
-			and type((...)) == "number"
-			and U.page == "Confirm"
-		then
-			seq += 1
-			toast.Visible = false
+		local currency = ({buy="coins", fuse="coins", talent="gems", style="gems", hatch="tickets"})[req.op]
+		if (code == "Funds" or code == "Tickets") and currency and type((...)) == "number"
+			and (U.page == "Confirm" or U.page == "Odds") then
 			U.shortfall = (...)
-			U.returnPage = U.back
+			U.currency = currency
+			U.returnPage = U.page == "Confirm" and U.back or U.page
 			U.open("Premium")
 			return
 		end
@@ -191,24 +178,17 @@ return function(U)
 		elseif code == "Hatched" or code == "Fused" then
 			U.selected = {}
 			U.pet = (...)
-			U.hatching = code == "Hatched"
+			U.reveal = code
+			U.fused = code == "Fused"
 			U.open("Reveal")
 		elseif U.page == "Confirm" then
 			U.open(U.back)
 		elseif U.page then
 			U.render(true)
 		end
-		local msg = U.message(code, ...)
-		if code == "OK" and (req.op == "claim" or req.op == "weekly") then
-			msg = T("¡Recompensa recibida!", "Reward claimed!")
-		elseif code == "OK" and (req.op == "buy" or req.op == "style" or req.op == "talent") then
-			msg = T("¡Listo!", "Done!")
-		end
-		if msg then
-			U.toast(msg)
-		else
-			seq += 1
-			toast.Visible = false
+		if code ~= "OK" and code ~= "Hatched" and code ~= "Fused" and code ~= "Entered" and code ~= "Sold" and code ~= "Complete" then
+			local msg = U.message(code, ...)
+			if msg then U.feedback(msg) end
 		end
 	end
 	function U.confirm(text, op, ...)
@@ -223,10 +203,13 @@ return function(U)
 		U.open("Confirm")
 	end
 	function U.setTitle(t)
- title.Text = t
- end
- function U.header(t)
+		statusVersion += 1
+		U.heading = t
 		title.Text = t
+		title.TextColor3 = Color3.new(1,1,1)
+	end
+	function U.header(t)
+		U.setTitle(t)
 		emblem:ClearAllChildren()
 		local key = ({
 			Sell = "coin",
@@ -321,6 +304,7 @@ return function(U)
 		if U.stopWalk then
 			U.stopWalk()
 		end
+		if page ~= "Premium" then U.shortfall = nil end
 		U.page = page
 		shade.Visible = page ~= nil
 		U.down = false
@@ -366,7 +350,6 @@ return function(U)
 		title.Size = size(bw - 73, 54)
 		list.Size = size(ww - 24, hh - 81)
 		U.width = ww - 36
-		center(toast, w / 2, h - 39)
 		center(retry, w / 2, h * 0.55)
 		center(cancel, w / 2, h * 0.78)
 		U.w = w

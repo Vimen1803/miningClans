@@ -37,7 +37,8 @@ return function(U)
 	U.pages = P
 	U.selected = {}
 	local errors = {
-		Pulse = { "Vetas señaladas durante 8 segundos", "Ore highlighted for 8 seconds" },
+		EarnedOnly = { "Este huevo requiere fichas ganadas en misiones.", "This egg requires earned tickets from quests." },
+		Facing = { "Mira hacia el bloque para picar.", "Face the block to mine." },
 		Saved = { "Partida guardada y verificada", "Save verified" },
 		SavePending = { "Guardado pendiente. Espera al reintento.", "Save pending. Wait for retry." },
 		Temporary = { "Perfil temporal", "Temporary profile" },
@@ -69,6 +70,9 @@ return function(U)
 		Owned = { "Ya adquirido", "Already owned" },
 	}
 	function U.message(code, a, b, c)
+		if code == "Reward" and a then
+			return T("¡Huevo roto! +", "Egg cracked! +") .. a .. T(" fichas  +", " tickets  +") .. b .. T(" gemas  +", " gems  +") .. c .. T(" mineral", " ore")
+		end
 		if code == "Sold" then
 			return F(b) .. T(" ud. • Base ", " units • Base ") .. F(c) .. "  →  +" .. F(a) .. " ●"
 		end
@@ -121,15 +125,38 @@ return function(U)
 		pair(T("Confirmar", "Confirm"), U.approve, T("Cancelar", "Cancel"), page(U.back), "lime", "red")
 	end
 	local hues = { "ice", "lilac", "coral", "sky" }
+	function P.Explore()
+		title(T("Miradores del valle", "Valley lookouts"))
+		if d.mine then
+			text(T("Vuelve a la plaza por el ascensor.", "Take the lift to the plaza."))
+			return
+		end
+		text(T("Puedes mirar desde la terraza. Para entrar necesitas permiso.", "Watch from the terrace. Entry requires access."))
+		local card = U.grid(4, 145)
+		for i = 1, C.slots do
+			local plot = d.plots[tostring(i)]
+			local kind = plot and plot.kind
+			card("#" .. i .. "  " .. (plot and plot.name or T("Libre", "Empty")),
+				kind and C.mines[kind][1] .. " · " .. plot.count or T("Mirador", "Lookout"),
+				T("Ir a pie", "Walk"), nil, kind and hues[kind] or "ice", function(p, h)
+					U.art(p, kind and "Gate" .. kind or "Globe", p.Size.X.Offset / 2, h / 2, h)
+				end, function()
+					open(nil)
+					U.walkToPlot(i)
+				end)
+		end
+		btn(T("Solicitar acceso", "Visit mines"), page("Join"), "mint")
+	end
 	function P.Map()
 		title(T("Mis minas", "My mines") .. "  " .. d.slots .. "/" .. C.slots)
+		if d.mine then
+			text(T("Para cambiar de mina, vuelve a la plaza en el ascensor.", "Use the lift to return to the plaza before switching mines."))
+			if d.own then btn(T("Administrar mi mina", "Manage my mine"), page("Access"), "amber") end
+			return
+		end
 		if d.own then
 			pair(T("Reanudar", "Resume") .. " • " .. C.mines[d.own.kind][1], function()
-				if d.mine and d.mine.id ~= d.own.id then
-					ask(T("¿Cambiar de mina?", "Switch mines?"), "join", d.own.id)
-				else
-					send("join", d.own.id)
-				end
+				send("join", d.own.id)
 			end, T("Administrar", "Manage"), page("Access"), "lime", "amber")
 		end
 		local gate = U.grid(4, 151)
@@ -168,6 +195,7 @@ return function(U)
 				"amber",
 				"Map",
 			},
+			{ T("Valle", "Valley"), page("Explore"), "mint", "Globe" },
 			{ T("Visitar minas", "Visit mines"), page("Join"), "lilac", "Party" },
 		})
 		text(
@@ -325,9 +353,13 @@ return function(U)
 			})
 		end
 		U.chips(choices, 63)
-		pair(T("Entrar", "Enter"), function()
-			ask(T("¿Ir a tu mina?", "Go to your mine?"), "join", s.id)
-		end, T("Grupo", "Party"), page("Party"), "lime", "lilac")
+		if d.mine then
+			btn(T("Grupo", "Party"), page("Party"), "lilac")
+		else
+			pair(T("Entrar", "Enter"), function()
+				ask(T("¿Ir a tu mina?", "Go to your mine?"), "join", s.id)
+			end, T("Grupo", "Party"), page("Party"), "lime", "lilac")
+		end
 		text(T("Invitar o retirar acceso", "Invite or revoke access"), 30)
 		for k in d.people do
 			if k ~= key then
@@ -342,6 +374,7 @@ return function(U)
 				end
 			end
 		end
+		if d.mine and d.mine.id == s.id then return end
 		btn(T("Cerrar mina", "Close mine"), function()
 			ask(
 				T(
@@ -374,28 +407,30 @@ return function(U)
 		)
 		local meter = U.meter(r, U.width - 40, 25, 15, 32)
 		meter(math.min(s.progress, C.goal), C.goal)
-        btn(T("Plaza", "Plaza"),function() send("lift",s.id,"plaza") end,"amber")
-        for i,ore in m[8] do
-            local panel=U.strip(74,i<=s.max and "sky" or "slate")
-            local v=U.preview(panel,{ore=C.ores[s.kind.."_"..i.."_1"].tint},68)
-            v.Position=UDim2.fromOffset(42,36)
-            U.label(panel,U.width-223,67,81,2,T("Piso ","Floor ")..i.."\n"..ore,18)
-            if i<=s.max then
-                U.button(panel,122,46,U.width-145,13,i==s.level and T("Actual","Current") or T("Viajar","Travel"),function()
-                    if i~=s.level then send("lift",s.id,i) end
-                end,i==s.level and "amber" or "lime")
-            else
-                U.art(panel,"Lock",U.width-78,36,49)
-            end
-        end
-        if s.max<#m[8] then
-            local r=U.strip(72)
-            local meter=U.meter(r,U.width-40,25,15,32)
-            meter(math.min(s.progress,C.goal),C.goal)
-            U.label(r,U.width-20,29,5,0,T("Desbloquear siguiente piso","Unlock next floor"),18)
-            btn(T("Desbloquear siguiente","Unlock next"),function() send("lift",s.id,"next") end,"lime")
-        end
-
+		btn(T("Volver a la plaza", "Return to plaza"), function()
+			send("lift", s.id, "plaza")
+		end, "amber")
+		local card = U.grid(4, 143)
+		for i, ore in m[8] do
+			local travel = i <= s.max and i ~= s.level
+			local action = travel and function() send("lift", s.id, tostring(i)) end or nil
+			card(T("Piso ", "Floor ") .. i, ore,
+				travel and T("Viajar", "Travel") or i == s.level and T("Actual", "Current") or T("Cerrado", "Locked"),
+				nil, i == s.level and "amber" or travel and "lime" or "ice", function(panel, h)
+					if i > s.max then U.art(panel, "Lock", panel.Size.X.Offset / 2, h / 2, h)
+					else U.preview(panel, { ore = C.ores[s.kind .. "_" .. i .. "_1"].tint }, h) end
+				end, action)
+		end
+		local last = s.level == #m[8]
+		if last and d.finished[tostring(s.kind)] then
+			text(T("¡Mina completada!", "Mine complete!"), 36, gold)
+		elseif s.progress >= C.goal and s.contributed then
+			btn(last and T("Completar la mina", "Complete mine") or T("Bajar al siguiente piso", "Descend one floor"),
+				function() send("lift", s.id, "next") end, "lime")
+		else
+			text(T("Romped " .. C.goal .. " bloques en esta planta. Participa en al menos uno.",
+				"Break " .. C.goal .. " blocks on this floor. Help break at least one."))
+		end
 		text(
 			m[5]
 				.. " • "
@@ -408,8 +443,8 @@ return function(U)
 		)
 		text(
 			T(
-				"Reparto por daño • Grupo activo a 25 studs, 10 s",
-				"Damage shares • Active party within 25 studs, 10 s"
+				"Mineral según daño • Con el 1% ganas " .. (C.bossTickets*s.kind) .. " fichas y " .. (C.bossGems*s.kind) .. " gemas",
+				"Ore by damage • Deal 1% for " .. (C.bossTickets*s.kind) .. " tickets and " .. (C.bossGems*s.kind) .. " gems"
 			)
 		)
 	end
@@ -494,12 +529,7 @@ return function(U)
 					"Sell only at the yellow stand in the plaza."
 				)
 			)
-			U.paint(
-				btn(T("↑  Subir a la plaza", "↑  Return to plaza"), function()
-					send("hub")
-				end),
-				"amber"
-			)
+			text(T("Sigue las vías hasta el ascensor.", "Follow the tracks to the lift."), 36, gold)
 		else
 			U.paint(
 				btn(T("Caminar al puesto de minerales", "Walk to the ore stand"), function()
@@ -691,37 +721,20 @@ return function(U)
 			)
 		end
 	end
-	function P.Coins()
-		title(T("Recargar monedas", "Get coins"))
-		local balance = text("", 34, gold)
-		local prior = d.coins
-		U.updateBalance = function()
-			local missing = math.max(0, (U.shortfall or 0) - d.coins)
-			balance.Text = missing > 0 and T("Te faltan ", "You need ") .. F(missing) .. T(" monedas", " more coins")
-				or U.shortfall and T("¡Ya tienes suficientes monedas!", "You have enough coins!")
-				or T("Saldo actual  •  ", "Your balance  •  ") .. F(d.coins)
-			for _, amount in C.coinPacks do
-				if (prior + amount <= C.maxBalance) ~= (d.coins + amount <= C.maxBalance) then
-					U.render(true)
-					return
-				end
-			end
-			prior = d.coins
-		end
-		U.updateBalance()
-		pair(
-			T("Volver", "Back"),
-			page(U.returnPage or "Shop"),
-			T("Ganar en las minas", "Earn by mining"),
-			page("Map"),
-			"ice",
-			"mint"
-		)
-		packGrid()
-	end
 	function P.Premium()
 		title(T("Tienda  •  Robux", "Shop  •  Robux"))
 		tabs("Premium")
+		if U.shortfall then
+			local label = text("", 38, gold)
+			U.updateBalance = function()
+				local key = U.currency or "coins"
+				local missing = math.max(0, U.shortfall - d[key])
+				local unit = ({coins=T("monedas", "coins"), tickets=T("fichas", "tickets"), gems=T("gemas", "gems")})[key]
+				label.Text = missing > 0 and T("Te faltan ", "You need ") .. F(missing) .. " " .. unit or T("¡Saldo suficiente!", "Enough funds!")
+			end
+			U.updateBalance()
+			pair(T("Volver", "Back"), page(U.returnPage or "Shop"), T("Ganar jugando", "Earn by playing"), page("Goals"), "ice", "mint")
+		end
 		local vip = offers.VIP
 		if vip or studio or d.pass.VIP then
 			local panel = U.strip(111, "amber")
@@ -732,7 +745,7 @@ return function(U)
 				50,
 				110,
 				1,
-				T("VIP • Pico ×2 • Mascotas ×2 • 4 equipadas", "VIP • Mining ×2 • Pet income ×2 • 4 equipped"),
+				T("VIP • Pico ×2 • Ingresos ×2 • 4 mascotas\nMina Cósmica y aspecto dorado", "VIP • Mining ×2 • Pet income ×2 • 4 pets\nCosmic mine and gold style"),
 				22
 			)
 			if vip and not d.pass.VIP then
@@ -752,7 +765,7 @@ return function(U)
 				)
 			end
 		end
-		text(T("Monedas", "Coins") .. (U.shortfall and " • " .. F(U.shortfall) or ""), 36, gold)
+		text(T("Monedas", "Coins"), 36, gold)
         packGrid()
         text(T("Fichas y gemas", "Tickets and gems"), 36, gold)
         for _, currency in {{C.ticketPacks,"ticket",T("Fichas","Tickets")},{C.gemPacks,"gem",T("Gemas","Gems")}} do
@@ -762,7 +775,7 @@ return function(U)
             local card=grid()
             for _,e in entries do
                 local v=offers[e[1]]
-                local action=v and function() prompt(v) end or nil
+                local action=v and not studio and function() prompt(v) end or nil
                 card(F(e[2]),currency[3],v and v.price.." R$" or T("Inactivo","Inactive"),nil,"amber",function(p,h)
                     U.art(p,currency[2],p.Size.X.Offset/2,h/2,h)
                 end,action)
@@ -772,6 +785,9 @@ return function(U)
 		for _, entry in
 			{
 
+				{ "PetCrown", T("Corona solar", "Sun crown"), T("Mascotas", "Pets"), "VIP", "amber" },
+				{ "PetWings", T("Alas de hielo", "Frost wings"), T("Mascotas", "Pets"), "Pets", "ice" },
+				{ "AutoBest", T("Mejor equipo", "Best team"), T("Al abrir y fusionar", "On hatch & fuse"), "Style", "lime" },
 				{ "Party", T("Grupo", "Party"), "+25%", "Party", "mint" },
 				{ "Capacity", T("Capacidad", "Capacity"), "×2", "bag", "sky" },
 				{ "ExtraPets", T("Mascotas", "Pets"), "+3", "Pets", "pink" },
@@ -781,7 +797,7 @@ return function(U)
 		do
 			local k = entry[1]
 			local v = offers[k]
-			if v or studio then
+			if (v or studio or d.pass[k]) and not (k == "Speed" and d.pass.VIP) then
 				local owned = d.pass[k] or k == "Trail" and d.cosmetics.trail
 				local fn
 				if not owned and v then
@@ -803,7 +819,7 @@ return function(U)
 				)
 			end
 		end
-		if d.credits.Speed > 0 then
+		if d.credits.Speed > 0 and not d.pass.VIP then
 			btn(T("Activar velocidad", "Activate speed") .. " ×2 • 15 min (" .. d.credits.Speed .. ")", function()
 				send("activate")
 			end)
@@ -858,6 +874,16 @@ return function(U)
 			btn("VIP " .. on(d.settings.skin), function()
 				send("setting", "skin")
 			end)
+		end
+		for _, option in {
+			{"PetCrown", T("Corona solar", "Sun crown")},
+			{"PetWings", T("Alas de hielo", "Frost wings")},
+			{"AutoBest", T("Equipar mejores al abrir o fusionar", "Equip best on hatch or fusion")},
+		} do
+			local k = option[1]
+			if d.pass[k] then
+				btn(option[2] .. "  " .. on(d.settings[k]), function() send("setting", k) end, "mint")
+			end
 		end
 		if d.cosmetics.trail then
 			btn("Trail " .. on(d.settings.trail), function()
@@ -931,6 +957,9 @@ return function(U)
 				end
 			)
 		end
+		if #e > 2 and not d.allowPaidRandom then
+			text(T("Solo fichas ganadas en el juego • ", "Earned tickets only • ") .. F(d.tickets - d.paidTickets), 35, gold)
+		end
 		if d.unlocked[tostring(mine)] then
 			pair(T("Abrir • ", "Hatch • ") .. e[1] .. T(" fichas", " tickets"), function()
 				send("hatch", i)
@@ -944,23 +973,26 @@ return function(U)
 	end
 	local mathLib = require(U.rs.Shared.Math)
 	local function income(p)
-		return "+" .. U.rate(mathLib.petRate(C.eggs[p.e][p.s][3], p.v, p.equipped)/60) .. T(" monedas/s", " coins/s")
+		return "+" .. U.rate(mathLib.petRate(C.eggs[p.e][p.s][3], p.v, p.equipped) * (d.pass.VIP and 2 or 1) / 60) .. T(" monedas/s", " coins/s")
 	end
 	function P.Reveal()
-		title(T("¡Nuevo compañero!", "New companion!"))
 		local p = d.pets[U.pet]
+		local effect = U.reveal
+		U.reveal = nil
+		title(U.fused and T("¡Fusión completada!", "Fusion complete!") or T("¡Nuevo compañero!", "New companion!"))
 		if p then
-			local panel = U.row(146)
-			local icon = U.preview(panel, p, 146)
-			if U.hatching and not d.settings.reduce then
-				local egg = U.preview(panel, { egg = p.e }, 146)
-				icon.ImageTransparency = 1
-				U.crack(egg, icon)
+			local panel = U.row(214)
+			local icon = U.preview(panel, p, 184)
+			local line = text(petName(p) .. "   •   " .. income(p), 44, green)
+			if effect and not d.settings.reduce then
+				line.Visible = false
+				U.revealPet(panel, icon, p, U.fused, function() line.Visible = true end)
 			end
-			U.hatching = false
-			text(petName(p) .. "   •   " .. income(p), 58, green)
+			if U.fused then
+				text(T("Una mascota genera lo que antes generaban cuatro.", "One pet now earns as much as four of the previous tier."), 32, gold)
+			end
 		end
-		pair(T("Ver mascotas", "See pets"), page("Pets"), T("Saltar", "Skip"), page(nil))
+		pair(T("Ver mascotas", "See pets"), page("Pets"), T("Continuar", "Continue"), page(nil), "lime", "amber")
 	end
 	function P.Pets()
 		local n = 0
@@ -1176,6 +1208,8 @@ return function(U)
 		end
 		U.label(row, 39, 92, 3 * w - 5, 4, "➜", 27, "FFEF38")
 		if first then
+			local rate = mathLib.petRate(C.eggs[first.e][first.s][3], first.v, false) * (d.pass.VIP and 2 or 1) / 60
+			text(T("Ingresos de las tres juntas", "Combined income") .. "   " .. U.rate(rate*3) .. "/s   →   " .. U.rate(rate*4) .. "/s   (+33%)", 37, green)
 			local msg = C.variants[first.v + 1]
 				.. "  ⚡"
 				.. F(power(first) * 2)
@@ -1198,7 +1232,30 @@ return function(U)
 			U.selected = {}
 			open("Fuse")
 		end, T("Volver", "Back"), page("Pets"), "red", "sky")
-		text(T("Elige tres iguales sin equipar ni bloquear.", "Choose three identical unequipped, unlocked pets."))
+		text(T("Tres iguales sin equipar ni bloquear. La nueva produce un 33 % más que las tres juntas.",
+			"Three identical, unequipped and unlocked pets. The result earns 33% more than the three combined."))
+		local groups = {}
+		for id, p in d.pets do
+			if not p.locked and not p.equipped and not p.reserved and p.v < 4 then
+				local key = p.e .. "-" .. p.s .. "-" .. p.v
+				groups[key] = groups[key] or {}
+				table.insert(groups[key], id)
+			end
+		end
+		local best, value = nil, 0
+		for _, ids in groups do
+			local candidate = d.pets[ids[1]]
+			local rate = mathLib.petRate(C.eggs[candidate.e][candidate.s][3], candidate.v, false)
+			if #ids >= 3 and rate > value then best, value = ids, rate end
+		end
+		if best and #U.selected == 0 then
+			btn(T("Seleccionar tres iguales", "Select three matching pets"), function()
+				U.selected = {best[1], best[2], best[3]}
+				U.render(true)
+			end, "amber")
+		elseif not best then
+			btn(T("Ir a la incubadora", "Visit hatchery"), page("Egg"), "pink")
+		end
 		local card = grid(4, 133)
 		for k, p in d.pets do
 			if
@@ -1212,7 +1269,7 @@ return function(U)
 				card(
 					C.eggs[p.e][p.s][1],
 					C.variants[p.v] .. " • " .. F(power(p)),
-					i and "✓" or "+  #" .. k:sub(1, 5),
+					i and "✓" or T("Elegir", "Select"),
 					nil,
 					i and "mint" or "sky",
 					function(panel, h)

@@ -64,7 +64,5 @@ if game:GetService("RunService"):IsStudio() then
 	U.open(nil)
 	request("create", 1)
 	task.wait(1.2)
-	request("pulse", d.mine.id)
-	assert(d.mine.pulseAt > d.now)
-	print("MC.CHECK PASS solo scan")
+	assert(d.mine and d.mine.level == 1)
 end

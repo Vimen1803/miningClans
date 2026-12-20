@@ -51,9 +51,16 @@ return function(G)
 		if ok and rows and next(rows) and G.ready(u) and not u.saving and not u.busy and not u.critical then
 			u.critical = true
 			local applied = {}
+			local gems, tickets, ore = 0, 0, 0
 			local before = G.R.copy(u.p)
 			for id, job in rows do
+				local delivered = u.p.delivery[id]
 				if G.R.award(u.p, u.pass, job) then
+					if not delivered then
+						gems += job.gems or 0
+						tickets += job.tickets
+						ore += job.n
+					end
 					applied[id] = true
 					G.touch(u)
 				end
@@ -67,7 +74,7 @@ return function(G)
 					end
 					return current
 				end)
-				G.notify(u, "Reward")
+				if ore > 0 then G.notify(u, "Reward", tickets, gems, ore) end
 			elseif next(applied) then
 				u.p = before
 			end
