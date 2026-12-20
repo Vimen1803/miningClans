@@ -1,0 +1,201 @@
+# ESPECIFICACIÓN TÉCNICA COMPLETA: MINING CLANS & PETS SIMULATOR (ROBLOX / LUAU)
+
+## 1. RESUMEN EJECUTIVO Y PILARES DEL JUEGO
+- **Título del Proyecto:** Mining Clans & Pets Simulator (o "Mine & Dig Tycoon")
+- **Género:** Simulador Incremental / Clicker Multijugador Cooperativo / Gacha de Mascotas.
+- **Público Objetivo:** Jugadores de Roblox de 7 a 18 años (alta retención por feedback visual, coleccionismo y FOMO social).
+- **Modelo de Negocio:** Free-to-Play con monetización agresiva pero balanceada en Gamepasses de conveniencia, Productos de Desarrollador, Gacha de Mascotas por Robux, pases VIP y Boosts de Servidor/Grupo.
+- **Estilo Visual:** Low-poly 3D de alta saturación, bloques de vóxeles limpios, efectos de partículas neón y bloom, personajes con proporciones clásicas de Roblox y mascotas cúbicas flotantes estilo "Pet Simulator".
+
+---
+
+## 2. EL BUCLE PRINCIPAL DE JUEGO (CORE LOOP)
+1. **Picar y Recolectar:** El jugador usa su pico en bloques destructibles organizados por estratos de profundidad. Cada bloque roto otorga Minerales según su tipo.
+2. **Generación Pasiva (Mascotas):** Las mascotas equipadas atacan automáticamente a los bloques más cercanos en el rango del jugador, generando daño continuo (ingreso incremental por segundo).
+3. **Llenado y Venta:** Los minerales se acumulan en la mochila. Al llenarse, el jugador vende en la superficie (o usa "Auto-Sell" si es VIP) a cambio de Monedas (Coins).
+4. **Compra y Mejora:** Las monedas se gastan en:
+   - Picos más veloces y con mayor daño por golpe.
+   - Mochilas de mayor capacidad para excavar más tiempo.
+   - Apertura de Huevos Gacha para conseguir mejores mascotas.
+   - Desbloqueo de nuevas Minas temáticas.
+5. **Renacimiento (Rebirth):** Al alcanzar el tope de una mina, el jugador hace Rebirth para reiniciar sus monedas, obteniendo Gemas (moneda premium gratuita), multiplicadores permanentes de `x2`, `x3`, etc., y acceso a árboles de talentos.
+
+---
+
+## 3. SISTEMA MULTIJUGADOR COOPERATIVO (PARTY & CLANS)
+El juego incentiva que los jugadores jueguen juntos en lugar de competir:
+
+### A. Sistema de Grupos (Party System)
+- **Creación de Grupo:** UI flotante que permite crear un grupo de hasta 4 jugadores e invitar a amigos o usuarios del servidor.
+- **Teletransporte Conjunto:** El líder puede seleccionar una mina y teletransportar a todo el grupo a la entrada.
+- **Combo Cooperativo (Multiplier Scaling):**
+  - 1 jugador: `1.0x` multiplicador.
+  - 2 jugadores picando juntos en el mismo estrato: `1.25x` Monedas y Daño.
+  - 3 jugadores: `1.5x` Monedas y Daño.
+  - 4 jugadores: `2.0x` Monedas y Daño + Aura visual de chispas en el grupo.
+- **Compartir Recursos (No-Stealing Loot):**
+  - Los bloques normales dan recursos individuales.
+  - **Nodos Gigantes y Cofres Jefe:** Tienen millones de puntos de vida. Al romperse entre varios, cada jugador recibe recompensas proporcionales a su daño (con un bonus base del `+25%` para todos los que ayudaron).
+  - **Party Boost VIP (Gamepass):** Si un miembro tiene el Gamepass de Grupo, otorga `+25%` de daño y suerte de huevos a todos los miembros de la party.
+
+### B. Sistema de Intercambio (Trading)
+- Menú de trading seguro entre jugadores para intercambiar Mascotas y Minerales procesados, con sistema de verificación en dos pasos para evitar estafas.
+
+---
+
+## 4. LAS 4 MINAS Y ESTRATOS DE PROFUNDIDAD
+Cada mina es un entorno vertical procedural con estratos de bloques que aumentan de dureza y valor:
+
+| Mina | Nivel / Requisito | Estratos & Bloques | Jefe / Evento | Visual y Estilo |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Mina de Piedra y Oro** | Inicial (Nivel 1) | Piedra (0-50m), Carbón (50-100m), Hierro (100-150m), Oro (150-200m). | **Cofre de Oro Gigante** (Cada 15 min, 100K HP). | Cueva de piedra tradicional, vigas de madera, antorchas. |
+| **2. Caverna de Amatista** | 50K Monedas | Cristal Azul (200-300m), Cuarzo (300-400m), Amatista (400-500m). | **Geoda Madre de Amatista** (500K HP). | Cristales violetas gigantes, neón, puentes de cuerda. |
+| **3. Núcleo de Magma** | 500K Monedas | Basalto (500-600m), Obsidiana (600-700m), Rubí de Fuego (700-800m). | **Núcleo de Magma Volcánico** (2M HP). | Roca volcánica, cascadas de lava, brasas flotantes. |
+| **4. Caverna Cósmica VIP** | 5M Monedas o Gamepass VIP | Meteorito (800-1000m), Diamante Estelar (1000-1200m), Antimateria (1200m+). | **Cofre Cósmico Ancestral** (10M HP, drops míticos). | Galaxia flotante, rocas estelares, nebulosas neón. |
+
+---
+
+## 5. CATÁLOGO DE OBJETOS Y EQUIPAMIENTO
+
+### A. Picos (Herramientas de Minería)
+*Multiplican el daño por clic del jugador y otorgan multiplicador de daño a mascotas.*
+1. **Pico de Madera** (Inicial) | Daño: 1 | Costo: Gratis.
+2. **Pico de Hierro** | Daño: 5 | Costo: 500 Monedas.
+3. **Pico de Oro Puro** | Daño: 25 | Costo: 3,500 Monedas.
+4. **Pico de Cristal de Amatista** | Daño: 120 | Costo: 20,000 Monedas.
+5. **Pico de Magma Volcánico** | Daño: 600 | Costo: 120,000 Monedas.
+6. **Pico de Diamante Estelar** | Daño: 3,000 | Costo: 750,000 Monedas.
+7. **Pico de Materia Oscura** | Daño: 15,000 | Costo: 3.5M Monedas.
+8. **Pico VIP Arcoíris** (Gamepass / Robux) | Daño: 50,000 (+300% Speed) | Costo: Exclusivo VIP.
+
+### B. Mochilas (Capacidad de Carga)
+1. **Saco de Tela** | Capacidad: 50 minerales | Costo: Gratis.
+2. **Mochila de Cuero** | Capacidad: 250 minerales | Costo: 1,000 Monedas.
+3. **Contenedor de Metal** | Capacidad: 1,000 minerales | Costo: 8,000 Monedas.
+4. **Mochila de Amatista** | Capacidad: 5,000 minerales | Costo: 45,000 Monedas.
+5. **Núcleo de Magma** | Capacidad: 25,000 minerales | Costo: 200,000 Monedas.
+6. **Mochila Cósmica Cuántica** | Capacidad: 100,000 minerales | Costo: 1M Monedas.
+7. **Mochila Infinita** (Gamepass) | Capacidad: ∞ minerales | Costo: 199 Robux.
+
+---
+
+## 6. SISTEMA DE MASCOTAS (GACHA, ESTADÍSTICAS Y EVOLUCIÓN)
+Las mascotas son cúbicas (estilo blocky pet), flotan con física suave (`CFrame.lerp` en cliente) y atacan bloques automáticamente.
+
+### A. Huevos Gacha (En el Hub de Superficie)
+- **Huevo Básico** (Coste: 1,000 Monedas):
+  - Perro Minero (Común, 60% - Poder: +10)
+  - Gato Minero (Común, 25% - Poder: +15)
+  - Topo Excavador (Raro, 12% - Poder: +35)
+  - Golem de Piedra (Épico, 3% - Poder: +80)
+- **Huevo de Amatista** (Coste: 25,000 Monedas):
+  - Murciélago de Cristal (Raro, 55% - Poder: +120)
+  - Araña de Geoda (Raro, 30% - Poder: +180)
+  - Golem de Cristal (Épico, 12% - Poder: +380)
+  - Dragón de Amatista (Legendario, 3% - Poder: +950)
+- **Huevo de Magma** (Coste: 150,000 Monedas):
+  - Slime de Lava (Raro, 50% - Poder: +700)
+  - Perro de Fuego (Épico, 35% - Poder: +1,500)
+  - Golem de Magma (Legendario, 12% - Poder: +3,500)
+  - Fénix de Lava (Mítico, 3% - Poder: +9,000)
+- **Huevo Cósmico VIP** (Robux / Exclusivo zona VIP):
+  - Dragón Estelar, Golem Galáctico, Cachorro Mecánico de Taladro, Titán del Vacío (Poder: +25,000 a +100,000).
+
+### B. Máquina de Fusión (Evolución)
+- **Mascota Dorada:** Combina 3 mascotas idénticas ➔ Stats `x2` + Textura de oro brillante.
+- **Mascota Arcoíris:** Combina 3 mascotas Doradas idénticas ➔ Stats `x4` + Efecto de cambio de color arcoíris neón.
+- **Mascota Oscura / Vacío:** Combina 3 mascotas Arcoíris idénticas ➔ Stats `x8` + Partículas de vacío cósmico.
+
+---
+
+## 7. MONETIZACIÓN AGRESIVA Y RETENCIÓN (ROBUX ECONOMY)
+
+### A. Gamepasses Permanentes
+1. **Pase VIP (399 R$):**
+   - Acceso exclusivo a la **Mina Cósmica VIP** (recursos `x5` de valor).
+   - `x2` Monedas permanentes.
+   - `+50%` Velocidad de minado permanente.
+   - Mascota exclusiva "Cachorro de Oro VIP" (+1,500 Poder).
+   - Etiqueta dorada `[VIP]` en chat y aura dorada en el avatar.
+2. **Pase VIP de Grupo / Party Boost (299 R$):**
+   - Otorga `+25%` de velocidad de minado, daño y suerte a todos los miembros que estén en tu grupo.
+3. **Auto-Clicker & Auto-Mine (149 R$):**
+   - Pica automáticamente sin parar.
+4. **Mochila Infinita (199 R$):**
+   - Capacidad ilimitada, elimina la necesidad de volver a la superficie a vender.
+5. **+3 Mascotas Equipadas (249 R$):**
+   - Aumenta el límite de mascotas equipadas de 3 a 6.
+6. **Auto-Venta / Teleport Instantáneo (99 R$):**
+   - Vende automáticamente el inventario cada vez que se llena sin salir de la mina.
+
+### B. Productos de Desarrollador (Microtransacciones Repetibles)
+- **Pociones de Boost Temporal (15 / 30 min):**
+  - Poción de Velocidad `x2` (25 R$).
+  - Poción de Monedas `x3` (35 R$).
+  - Elixir de Súper Suerte de Huevos (45 R$).
+- **Huevos Especiales de Robux:**
+  - Huevo de Mascota Mítica Garantizada (199 R$).
+  - Huevo Cósmico Instantáneo (99 R$).
+- **Paquetes de Monedas y Gemas:**
+  - Pack de Monedas pequeño, mediano y enorme (desde 25 R$ hasta 499 R$).
+  - Pack de Gemas para mejoras del árbol de talentos.
+- **Regalos para el Servidor (Server Boosts):**
+  - Activar `x2 Monedas para todo el servidor` durante 15 minutos (149 R$). Crea prestigio social.
+
+---
+
+## 8. ARQUITECTURA TÉCNICA DEL JUEGO (ROBLOX STUDIO / LUAU)
+
+### Estructura de Datos (DataManager - Server)
+- Usa `DataStoreService` con bloqueo de sesión (Session Locking) para evitar duplicación de ítems o pérdida de datos.
+- Estructura del perfil del jugador:
+  ```lua
+  PlayerProfile = {
+      Coins = 0,
+      Gems = 0,
+      Rebirths = 0,
+      CurrentPickaxe = "WoodPickaxe",
+      CurrentBackpack = "ClothSack",
+      MaxBackpackCapacity = 50,
+      MineralsStored = 0,
+      VIP = false,
+      Pets = {
+          {Id = "Unique_01", Name = "RockGolem", Power = 10, Type = "Normal", Level = 1},
+          {Id = "Unique_02", Name = "DrillPuppy", Power = 35, Type = "Golden", Level = 1}
+      },
+      EquippedPets = {"Unique_01", "Unique_02"},
+      UnlockedMines = {"StoneMine"},
+      Passes = {InfiniteBackpack = false, AutoClick = false}
+  }
+Lógica de Generación Procedural y Rendimiento (MineGenerator)
+• Las minas se dividen en celdas de cuadrícula 3D de bloques.
+• Optimización de Culling: Solo se renderizan y generan colisiones para los bloques visibles y sus adyacentes inmediatos. Al romper un bloque, el servidor genera las caras de los bloques vecinos.
+• Los bloques destruidos se regeneran tras 45 segundos.
+Seguridad y Validación Anti-Exploit
+• Validación de Clics: El servidor calcula la distancia entre el jugador y el bloque ((playerPos - blockPos).Magnitude <= 18 studs). Si excede, ignora la solicitud.
+• Cálculo de Daño: El daño no lo envía el cliente. El cliente envía RemoteEvent: FireServer("MineBlock", blockId). El servidor consulta la tabla de estadísticas del jugador y sus mascotas equipadas, aplica el daño y resta de la vida del bloque.
+• Validación de Ventas: El servidor verifica que el jugador realmente tenga minerales para vender antes de otorgar monedas.
+
+---
+
+### 🎨 Visualización del juego real
+
+1. **Interfaz de la tienda principal (`archive_1db4d3_0.jpg`):**
+   - Diseño UI optimizado para Roblox con pestañas para Pase VIP, Picos, Huevos de Mascotas y Pociones de Boost, con precios integrados en Robux y Monedas.
+
+2. **Lobby en superficie y Hub de Portales (`40882a90.jpg`):**
+   - El punto de encuentro de los jugadores con la estación de venta de minerales, máquinas gacha de huevos de mascotas y los 4 portales gigantes a las minas (Piedra, Amatista, Magma y Cosmic VIP).
+
+3. **Jugabilidad cooperativa por estratos (`660b1ebd-636f-5818-8693-d04d4af30d18.jpg`):**
+   - Jugadores picando juntos en tiempo real con mascotas flotantes, números de daño y recompensas flotantes en las capas de piedra, amatista y lava.
+
+4. **Zona Endgame: Caverna Cósmica VIP (`the_following_file_819574_copy.jpg`):**
+   - Jugadores con coronas VIP y mascotas arcoíris rompiendo un Cofre Jefe gigante en equipo en el nivel más profundo y valioso.
+
+5. **Inventario de Mascotas y Fusión (`3f5a87-7-original.jpg`):**
+   - El panel de evolución donde se combinan 3 mascotas iguales para crear una versión Dorada/Arcoíris, junto con el panel de grupo cooperativo lateral.
+
+6. **Catálogo de Equipamiento y Cosméticos (`2xjpgxaf3867.jpg`):**
+   - Galería de picos mejorados, mochilas de capacidad incremental y estelas de partículas cosméticas para monetizar en la tienda.
+
+Este prompt está completamente estructurado para que puedas copiarlo directamente en **Codex / Astra** y empezar a generar todo el código del juego.

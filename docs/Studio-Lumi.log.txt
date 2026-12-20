@@ -1,0 +1,60 @@
+2026-12-20T09:08:00.891Z,18.891319,2b30,6,Info [FLog::CreatorOutput] MC.LocalBridge ready Play
+2026-12-20T09:10:10.993Z,12.993119,4458,6,Info [FLog::CreatorOutput] MC.LocalBridge ready Play
+2026-12-20T09:10:26.735Z,28.735041,0be8,6,Info [FLog::CreatorOutput] MC.FirstSale 16
+2026-12-20T09:15:43.861Z,16.861410,13d0,6,Info [FLog::CreatorOutput] MC.Metric before 2458.8046875 1729
+2026-12-20T09:15:43.925Z,16.925047,6664,6,Info [FLog::CreatorOutput] MC.Metric eight 2471.72265625 3681
+2026-12-20T09:15:44.056Z,17.056654,5a58,6,Info [FLog::CreatorOutput] MC.Metric 32_rooms 2483.13671875 9513
+2026-12-20T09:15:44.204Z,17.204430,4008,6,Info [FLog::CreatorOutput] MC.Metric closed 2512.8671875 1729
+2026-12-20T09:15:44.204Z,17.204430,4008,6,Info [FLog::CreatorOutput] MC.PASS session pool, party, visits, isolation, removal, grace
+2026-12-20T09:15:47.863Z,20.863012,0e88,6,Info [FLog::CreatorOutput] MC.PASS menus
+2026-12-20T09:15:50.347Z,23.347954,4008,6,Info [FLog::CreatorOutput] MC.PASS two accessible quartz seams
+2026-12-20T09:15:55.911Z,28.911587,6664,6,Info [FLog::CreatorOutput] MC.PASS mining 2 5.5645225000043865
+2026-12-20T09:15:57.231Z,30.231907,5294,6,Info [FLog::CreatorOutput] MC.PASS underground store, sale rejected and cargo intact
+2026-12-20T09:15:57.648Z,30.648352,5a58,6,Info [FLog::CreatorOutput] MC.PASS remote sale rejected in plaza
+2026-12-20T09:15:59.046Z,32.046753,5294,6,Info [FLog::CreatorOutput] MC.FirstSale 16
+2026-12-20T09:15:59.146Z,32.146435,5294,6,Info [FLog::CreatorOutput] MC.PASS sale 4
+2026-12-20T09:15:59.212Z,32.212337,5f68,6,Info [FLog::CreatorOutput] MC.PASS saved 4 2 0.902083158493042 0.5528287291526794
+2026-12-20T09:15:59.213Z,32.213337,5f68,6,Info [FLog::CreatorOutput] MC.Metric after 2660.43359375 1972
+2026-12-20T09:16:00.595Z,33.595699,5294,6,Info [FLog::CreatorOutput] MC.PASS Lumi hatch, tickets and collection
+2026-12-20T09:16:01.047Z,34.047199,6664,6,Info [FLog::CreatorOutput] MC.PASS pet
+2026-12-20T09:16:01.574Z,34.574139,5f68,6,Info [FLog::CreatorOutput] MC.PASS lift and final exit
+2026-12-20T09:16:02.079Z,35.079708,4008,6,Info [FLog::CreatorOutput] MC.PASS boss and single delivery
+2026-12-20T09:16:02.079Z,35.079708,4008,6,Info [FLog::CreatorOutput] MC.PASS session lock, reload, stale writer
+2026-12-20T09:16:02.124Z,35.124657,4008,6,Info [FLog::CreatorOutput] MC.PASS all 13 chambers
+2026-12-20T09:16:55.214Z,17.214836,19b4,6,Info [FLog::CreatorOutput] MC.LocalBridge ready Check
+2026-12-20T09:17:00.093Z,22.093719,4790,6,Info [FLog::CreatorOutput] MC.CHECK PASS gear + mine purchases, duplicates and equip
+2026-12-20T09:17:01.462Z,23.462000,19b4,6,Info [FLog::CreatorOutput] MC.CHECK PASS hatch, render, lock, fusion, collection, equip best
+2026-12-20T09:17:04.493Z,26.493666,1760,6,Info [FLog::CreatorOutput] MC.CHECK PASS weekly, daily, duplicate claims, talent, outfit, language and accessibility
+2026-12-20T09:17:06.390Z,28.390114,0230,6,Info [FLog::CreatorOutput] MC.CHECK PASS solo scan
+2026-12-20T09:17:06.474Z,28.474388,5e38,6,Info [FLog::CreatorOutput] MC.CHECK state 924300 100 12
+2026-12-20T09:17:06.475Z,28.475389,1760,6,Info [FLog::CreatorOutput] MC.CHECK PASS snapshot written and read back
+2026-12-20T09:18:11.056Z,93.056236,57e0,6,Info [FLog::CreatorOutput] MC.LocalBridge ready Check
+2026-12-20T09:18:12.002Z,94.002525,599c,6,Info [FLog::CreatorOutput] MC.CHECK PASS reopened exact balances, pets, claim flags, collection, gear, styles, settings, cargo and ledgers
+2026-12-20T09:18:12.838Z,94.838875,19b4,6,Info [FLog::CreatorOutput] MC.CHECK PASS client reloaded after stop
+2026-12-20T09:20:52.881Z,12.881640,6814,6,Info [FLog::CreatorOutput] MC.LocalBridge ready Play
+2026-12-20T09:27:24.030Z,12.030599,4d20,6,Info [FLog::CreatorOutput] MC.Metric before 2470.0234375 1729
+2026-12-20T09:27:24.072Z,12.072514,4d20,6,Info [FLog::CreatorOutput] MC.Metric eight 2471.37890625 3681
+2026-12-20T09:27:24.184Z,12.184387,5d7c,6,Info [FLog::CreatorOutput] MC.Metric 32_rooms 2505.64453125 9513
+2026-12-20T09:27:24.300Z,12.300616,4d20,6,Info [FLog::CreatorOutput] MC.Metric closed 2536.01953125 1729
+2026-12-20T09:27:24.300Z,12.300616,4d20,6,Info [FLog::CreatorOutput] MC.PASS session pool, party, visits, isolation, removal, grace
+2026-12-20T09:27:27.635Z,15.635102,4fe4,6,Info [FLog::CreatorOutput] MC.PASS menus
+2026-12-20T09:27:28.269Z,16.269466,4f58,6,Info [FLog::CreatorOutput] MC.PASS insufficient coins opens packs with correct shortfall
+2026-12-20T09:27:28.754Z,16.754192,4f58,6,Info [FLog::CreatorOutput] MC.PASS long distance and sideways strikes rejected
+2026-12-20T09:27:30.239Z,18.239674,4fe4,6,Info [FLog::CreatorOutput] MC.PASS two accessible quartz seams
+2026-12-20T09:27:38.005Z,26.005476,6638,6,Info [FLog::CreatorOutput] MC.PASS mining 2 7.7642588000162505
+2026-12-20T09:27:39.344Z,27.344925,0698,6,Info [FLog::CreatorOutput] MC.PASS underground store, sale rejected and cargo intact
+2026-12-20T09:27:39.936Z,27.936125,4d20,6,Info [FLog::CreatorOutput] MC.PASS remote sale rejected in plaza
+2026-12-20T09:27:41.137Z,29.137177,0698,6,Info [FLog::CreatorOutput] MC.FirstSale 18
+2026-12-20T09:27:41.171Z,29.171524,0698,6,Info [FLog::CreatorOutput] MC.PASS saved 24 2 0.8283105492591858 0.49244388937950134
+2026-12-20T09:27:41.172Z,29.172535,0698,6,Info [FLog::CreatorOutput] MC.Metric after 2639.1328125 1972
+2026-12-20T09:27:41.222Z,29.222038,6194,6,Info [FLog::CreatorOutput] MC.PASS sale 24
+2026-12-20T09:27:42.669Z,30.669193,4d20,6,Info [FLog::CreatorOutput] MC.PASS Lumi hatch, tickets and collection
+2026-12-20T09:27:43.102Z,31.102816,6194,6,Info [FLog::CreatorOutput] MC.PASS pet
+2026-12-20T09:27:43.517Z,31.517126,6194,6,Info [FLog::CreatorOutput] MC.PASS lift and final exit
+2026-12-20T09:27:44.019Z,32.019680,5fdc,6,Info [FLog::CreatorOutput] MC.PASS boss and single delivery
+2026-12-20T09:27:44.019Z,32.019680,5fdc,6,Info [FLog::CreatorOutput] MC.PASS session lock, reload, stale writer
+2026-12-20T09:27:44.067Z,32.067142,5fdc,6,Info [FLog::CreatorOutput] MC.PASS all 13 chambers
+2026-12-20T09:30:08.247Z,18.247465,590c,6,Info [FLog::CreatorOutput] MC.MULTI PASS isolation, party, invitation lifecycle, join
+2026-12-20T09:30:09.264Z,19.264357,1e58,6,Info [FLog::CreatorOutput] MC.MULTI PASS party shared pulse, cooldown and isolation
+2026-12-20T09:30:09.264Z,19.264357,1e58,6,Info [FLog::CreatorOutput] MC.MULTI PASS shared break, active bonus, duplicate hit
+2026-12-20T09:30:09.272Z,19.272278,1e58,6,Info [FLog::CreatorOutput] MC.MULTI PASS revoke, succession, cleanup

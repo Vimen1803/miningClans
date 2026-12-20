@@ -1,0 +1,14 @@
+{
+ "name":"Mining Clans & Pets",
+ "tree":{"$className":"DataModel",
+ "Workspace":{"$className":"Workspace","$properties":{"FallenPartsDestroyHeight":-3200,"StreamingEnabled":true,"StreamingMinRadius":64,"StreamingTargetRadius":180},"Plaza":{"$path":"world/Plaza.rbxmx"}},
+ "Lighting":{"$className":"Lighting","$properties":{"Technology":"ShadowMap","ClockTime":15.6,"GlobalShadows":true,"Brightness":1.85,"Ambient":[0.48,0.43,0.56],"OutdoorAmbient":[0.63,0.63,0.71],"EnvironmentDiffuseScale":0.55}},
+ "ReplicatedStorage":{"Shared":{"$path":"src/shared"},"Action":{"$className":"RemoteEvent"},"Update":{"$className":"RemoteEvent"}},
+ "ServerStorage":{"$className":"ServerStorage","MiningClansLocalV1":{"$className":"StringValue","$properties":{"Value":"Play"}}},
+ "ServerScriptService":{"Game":{"$path":"src/server"}},
+ "StarterGui":{"$className":"StarterGui","$properties":{"ScreenOrientation":"Sensor"}},
+ "StarterPlayer":{"StarterPlayerScripts":{"GameClient":{"$path":"src/client"}}},
+ "TextChatService":{"$className":"TextChatService","$properties":{"CreateDefaultTextChannels":true,"CreateDefaultCommands":true}}
+ }
+}
+

@@ -1,0 +1,38 @@
+# Mining Clans & Pets
+
+Abre **MiningClans_Valle.rbxl** en Roblox Studio y pulsa **F5** en modo **Probar**. El mapa se puede editar en Workspace → Plaza. En este PC está instalado el complemento de guardado local. En una prueba individual, **Guardado local** indica que el último cambio se escribió en el perfil del equipo. Usa solo una partida individual por cuenta a la vez. Antes de detener, espera ese estado o usa **Ajustes → Guardar ahora**. Si aparece **Studio · temporal**, el progreso de esa sesión no persistirá. Consulta [operación](docs/OPERACION.md) para otros equipos.
+
+## Edición Valle
+
+Las [29 vistas, pruebas y límites](docs/INTERFACES.md) están documentadas. El mercado ocupa un valle con ocho edificios. Busca la moneda gigante para vender y los picos cruzados para comprar equipo. El botón de tienda sigue disponible en todas partes.
+
+## Primer recorrido
+
+1. Abre **Minas → Piedra → Iniciar mi mina**. El portal ámbar también funciona con E o X.
+2. Pulsa una veta visible a menos de 18 studs para acercarte y golpearla de frente. Mantén pulsado para repetir. En mando usa RT y en pantalla táctil el botón del pico con la mira central. Usa Q, L1 o **Pulso** para señalar hasta cuatro vetas. En la primera planta hay dos vetas de cuarzo rosa cerca de la entrada.
+3. **Mochila** muestra la carga y el valor. Pulsa **Plaza** y después **Ir a vender** para caminar hasta el puesto de la moneda gigante y el aro amarillo. También puedes ir a pie y pulsar E. Solo allí funciona **Vender todo**. Puedes vender sin llenar el saco.
+4. La primera expedición y la primera venta conceden una ficha cada una. En **Mascotas → Incubadora** elige Piedra por una o Cuarzo rosa por dos para obtener a Lumi. Revisa las probabilidades, confirma y pulsa **Equipar mejor**. Las mascotas ayudan mientras picas y producen monedas aunque estés quieto. Lumi produce 6 por segundo en el inventario y 18 equipada. El servidor liquida el ingreso cada segundo mientras sigues conectado.
+5. **Tienda** está disponible también dentro de la mina. Con 500 monedas compra Hierro y pulsa **Equipar**. Si faltan monedas aparecen las recargas y la opción de ganar monedas jugando. Los pagos con Robux están desactivados en esta entrega.
+6. Reanuda tu galería desde **Minas**. Pulsa **Ascensor**, L o la cruceta hacia arriba para caminar hasta él y abrir la selección de estratos. El contador mide las roturas de la planta. Con 25 roturas y participación propia se habilita el descenso o la salida final. Los bloques son temporales. Las estaciones y récords se guardan en el perfil.
+7. Empiezas en privado. Usa **Minas → Administrar** para dar acceso y **Grupo** para formar equipo. **Misiones** incluye contratos semanales, tareas diarias y talentos. Consulta [la validación](docs/VALIDACION_FINAL.md) para distinguir la partida normal de las pruebas aceleradas.
+
+## Entorno editable
+
+- El archivo de juego abre directamente y no requiere complementos. Conserva una copia aparte si vas a editar dentro de Studio. La compilación reemplaza MiningClans_Valle.rbxl.
+- **src/server** contiene los servicios de autoridad. **src/client** reúne interfaz, entradas y efectos. **src/shared** incluye configuración y funciones numéricas.
+- **world/Plaza.rbxmx** es el modelo editable. El generador reproducible es **tools/plaza.py**. Ejecutarlo sobrescribe ese modelo.
+- [Fases y resultados](docs/PROGRESO.md) · [Pruebas](docs/PRUEBAS.md) · [Publicación y recuperación](docs/OPERACION.md) · [Arquitectura y balance](docs/DISENO.md) · [Esquema histórico del HUD](docs/HUD.html).
+
+## Compilar o sincronizar
+
+Desde PowerShell en la carpeta del proyecto ejecuta `.\tools\check.ps1`. Las utilidades ya están en .bin en este equipo. En otro PC extrae las distribuciones Windows x64 de [Rojo 7.8.1](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.1) y [Luau 0.751](https://github.com/luau-lang/luau/releases/tag/0.751) en .bin. [StyLua 2.7](https://github.com/JohnnyMorganz/StyLua/releases/tag/v2.7.0) es opcional.
+
+Para trabajar con [Rojo](https://rojo.space/docs/v7/), cierra la copia jugable, instala el complemento de Studio con el primer comando y deja el segundo en ejecución. En una copia de desarrollo, abre Plugins → Rojo → Connect en localhost, puerto 34872. Revisa el árbol de cambios antes de sincronizar. El flujo de Rojo toma los archivos como origen. Detén el servidor con Ctrl+C.
+
+```powershell
+.\.bin\rojo.exe plugin install
+.\.bin\rojo.exe serve
+```
+
+Para compilar sin conectar Studio usa `.\.bin\rojo.exe build -o MiningClans_Valle.rbxl`. Para los generadores y pruebas de Studio hace falta Python 3. Se probó con Python 3.13. El ZIP de entrega excluye herramientas binarias, diagnósticos generados y referencias originales. No se necesitan para jugar.
+

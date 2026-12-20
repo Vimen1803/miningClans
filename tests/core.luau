@@ -1,0 +1,21 @@
+local C = require("../src/shared/Config")
+local M = require("../src/shared/Math")
+local R = require("../src/server/Rules")(C, M)
+local p = R.new()
+p.version = 1
+p.unknown = 12
+assert(R.migrate(R.migrate(p)).unknown == 12)
+assert(not pcall(R.migrate, {}))
+assert(R.buy(p, {}, "bag", 2, false) == "Funds")
+assert(R.add(p, {}, "1_1_1", 51, 1.25) and R.load(p.ore) == 50 and R.load(p.mail) == 1)
+assert(R.sell(p, 1) == "Sold" and p.coins == 127 and p.tickets == 1)
+assert(R.sell(p, 1) == "Empty")
+R.once(p, "tx", "OK")
+R.once(p, "tx", "x")
+assert(p.ops.tx.result == "OK")
+p.coins = 1000
+assert(R.buy(p, {}, "bag", 2, false) == "OK" and p.coins == 0)
+assert(R.buy(p, {}, "bag", 2, true) == "OK")
+R.add(p, {}, "1_1_2", 51, 1)
+assert(R.buy(p, {}, "bag", 1, true) == "SellFirst")
+print("PASS economy, migrations, dedup")
