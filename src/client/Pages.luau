@@ -3,6 +3,7 @@ local studio = game:GetService("RunService"):IsStudio()
 return function(U)
 	local C, d, T, F = U.C, U.d, U.T, U.fmt
 	local me = game.Players.LocalPlayer
+	local mathLib = require(U.rs.Shared.Math)
 	local key = tostring(me.UserId)
 	local open, send, ask = U.open, U.send, U.confirm
 	local text, btn, pair, title = U.text, U.btn, U.pair, U.header
@@ -45,7 +46,7 @@ return function(U)
 		Range = { "Acércate a la veta", "Move closer to the ore" },
 		Pending = { "Reserva pendiente. Se intentará de nuevo.", "Reservation pending. Retrying." },
 		FullBag = { "Mochila llena. Vuelve y vende.", "Bag full. Return and sell." },
-		Near = { "Acércate al puesto amarillo.", "Move closer to the yellow stand." },
+		Near = { "Acércate al puesto de venta.", "Move closer to the ore stand." },
 		LiftNear = { "Ve al ascensor al final de las vías.", "Move to the lift by the tracks." },
 		Denied = { "Comprueba acceso y requisitos.", "Check access and requirements." },
 		Own = { "Cierra primero tu otra mina.", "Close your other mine first." },
@@ -93,6 +94,7 @@ return function(U)
 				{ "Inventory", "Mochila", "Bag", "coral" },
 				{ "Party", "Grupo", "Party", "lilac" },
 				{ "Goals", "Misiones", "Quests", "amber" },
+				{ "Calendar", "Racha", "Streak", "pink" },
 				{ "Settings", "Ajustes", "Settings", "ice" },
 				{ "Help", "Ayuda", "Help", "mint" },
 				{ "Rebirth", "Renacer", "Rebirth", "pink" },
@@ -222,7 +224,7 @@ return function(U)
 			table.concat(m[8], " • ") .. "\n" .. m[5] .. " • " .. F(m[6]) .. " HP",
 			20
 		)
-		if not d.unlocked[k] then
+		if not d.unlocked[k] and not (i == 4 and d.pass.VIP) then
 			btn(T("Desbloquear para siempre", "Unlock permanently") .. " • " .. F(m[2]) .. " ●", function()
 				ask(m[1] .. " • −" .. F(m[2]) .. " ●", "buy", "mine", i)
 			end, gold)
@@ -246,6 +248,7 @@ return function(U)
 	end
 	function P.Join()
 		title(T("Explorar minas", "Explore mines"))
+		text(T("Solo tu grupo puede picar. Los invitados pueden observar.", "Only the owner’s party can mine. Guests may watch."))
 		local filters = {}
 		for i, label in { T("Todas", "All"), T("Públicas", "Public"), T("Amigos", "Friends") } do
 			table.insert(filters, {
@@ -284,7 +287,7 @@ return function(U)
 						.. " m • "
 						.. v.count
 						.. "/"
-						.. (1 + C.guests)
+						.. (4 + C.guests)
 						.. " • "
 						.. (
 							v.policy == "Friends" and T("Amigos", "Friends")
@@ -293,9 +296,15 @@ return function(U)
 						),
 					18
 				)
-				U.button(r, 108, 49, U.width - 127, 19, T("Unirme", "Join"), function()
-					ask(T("Entrar en la mina de ", "Join ") .. v.name, "join", id)
-				end, "lime")
+				local label = v.worker and T("Unirme", "Join") or v.viewer and T("Visitar", "Visit") or T("Mirador","Lookout")
+				U.button(r, 108, 49, U.width - 127, 19, label, function()
+					if v.worker or v.viewer then
+						ask(label .. " • " .. v.name, "join", id)
+					elseif v.slot and not d.mine then
+						open(nil)
+						U.walkToPlot(v.slot)
+					end
+				end, v.worker and "lime" or "amber")
 			end
 		end
 		if n == 0 then
@@ -325,9 +334,9 @@ return function(U)
 				.. "  •  "
 				.. s.count
 				.. "/"
-				.. (1 + C.guests)
+				.. (4 + C.guests)
 				.. "\n"
-				.. T("Acceso a la mina", "Mine access"),
+				.. T("Visibilidad en Explorar", "Visibility in Explore"),
 			21
 		)
 		local choices = {}
@@ -339,8 +348,8 @@ return function(U)
 					ask(
 						label
 							.. T(
-								" • Restringir expulsa a visitantes sin invitación.",
-								" • Restricting removes uninvited visitors."
+								" • Solo el grupo y los invitados pueden entrar.",
+								" • Only the party and invited visitors may enter."
 							),
 						"manage",
 						s.id,
@@ -360,7 +369,7 @@ return function(U)
 				ask(T("¿Ir a tu mina?", "Go to your mine?"), "join", s.id)
 			end, T("Grupo", "Party"), page("Party"), "lime", "lilac")
 		end
-		text(T("Invitar o retirar acceso", "Invite or revoke access"), 30)
+		text(T("Invitar a mirar o retirar acceso • Solo el grupo puede picar", "Invite to watch or revoke access • Only the party can mine"), 30)
 		for k in d.people do
 			if k ~= key then
 				if s.perm[k] or s.members[k] then
@@ -418,11 +427,13 @@ return function(U)
 				travel and T("Viajar", "Travel") or i == s.level and T("Actual", "Current") or T("Cerrado", "Locked"),
 				nil, i == s.level and "amber" or travel and "lime" or "ice", function(panel, h)
 					if i > s.max then U.art(panel, "Lock", panel.Size.X.Offset / 2, h / 2, h)
-					else U.preview(panel, { ore = C.ores[s.kind .. "_" .. i .. "_1"].tint }, h) end
+					else U.portrait(panel, { ore = C.ores[s.kind .. "_" .. i .. "_1"].tint }, h) end
 				end, action)
 		end
 		local last = s.level == #m[8]
-		if last and d.finished[tostring(s.kind)] then
+		if s.spectator then
+			text(T("Visita • Puedes ver los pisos abiertos.", "Visitor • Explore unlocked floors."))
+		elseif last and d.finished[tostring(s.kind)] then
 			text(T("¡Mina completada!", "Mine complete!"), 36, gold)
 		elseif s.progress >= C.goal and s.contributed then
 			btn(last and T("Completar la mina", "Complete mine") or T("Bajar al siguiente piso", "Descend one floor"),
@@ -467,7 +478,7 @@ return function(U)
 				"coin",
 				id == "rose" and "pink" or ({ "ice", "lilac", "coral", "sky" })[tonumber(id:sub(1, 1))],
 				function(panel, h)
-					U.preview(panel, { ore = ore.tint }, h)
+					U.portrait(panel, { ore = ore.tint }, h)
 				end
 			)
 		end
@@ -525,8 +536,8 @@ return function(U)
 		elseif d.mine then
 			text(
 				T(
-					"Solo puedes vender en el puesto amarillo de la plaza.",
-					"Sell only at the yellow stand in the plaza."
+					"Solo puedes vender en el puesto de venta de la plaza.",
+					"Sell only at the ore stand in the plaza."
 				)
 			)
 			text(T("Sigue las vías hasta el ascensor.", "Follow the tracks to the lift."), 36, gold)
@@ -600,6 +611,7 @@ return function(U)
 			})
 		end
 		U.chips(items)
+		U.fixedRows = 1
 	end
 	function P.Shop()
 		local k = U.tab or "pick"
@@ -609,10 +621,12 @@ return function(U)
 		end
 		U.updateBalance()
 		tabs(k)
-		local card = grid()
+		local card = grid(7, 138)
 		for i, item in (k == "pick" and C.picks or C.bags) do
 			local owned = d[k .. "s"][tostring(i)]
-			local stats = F(item[3]) .. (k == "pick" and " ⚡    " .. item[4] .. "/s" or T(" unidades", " units"))
+			local stats = if k == "pick"
+				then U.rate(mathLib.pickDps(item,d.talents[1],d.reb,d.pass.VIP,d.speedUntil>d.now,C.maxRate)) .. T(" daño/s", " DPS")
+				else F(item[3]) .. T(" unidades", " units")
 			local equipped = d[k] == i
 			local color = ({ "amber", "ice", "amber", "lilac", "coral", "sky", "pink" })[i]
 			card(
@@ -622,7 +636,8 @@ return function(U)
 				if owned then nil else "coin",
 				color,
 				function(panel, h)
-					U.preview(panel, { gear = k, index = i }, h + 7)
+					local tint = ({"B66A3B","CFEBF5","FFCB29","C17BFF","FF542D","38DFFF","9A55EB"})[i]
+					U.art(panel,k,panel.Size.X.Offset/2,h/2,h-3,-7,tint)
 				end,
 				function()
 					if owned then
@@ -655,6 +670,7 @@ return function(U)
 						)
 						if ok and info.IsForSale and info.PriceInRobux then
 							offers[n] = { id = id, pass = pass, price = info.PriceInRobux }
+							if U.page == "Premium" then U.render(true) end
 						end
 					end
 				end
@@ -686,7 +702,7 @@ return function(U)
 		elseif #sorted == 0 then
 			text(T("Sin recargas disponibles", "No coin packs available"))
 		end
-		local card = grid()
+		local card = grid(5)
 		for i, pack in sorted do
 			local v = offers[pack[1]]
 			local amount = pack[2]
@@ -735,6 +751,37 @@ return function(U)
 			U.updateBalance()
 			pair(T("Volver", "Back"), page(U.returnPage or "Shop"), T("Ganar jugando", "Earn by playing"), page("Goals"), "ice", "mint")
 		end
+		local categories = {}
+		for i, name in {T("Saldo","Funds"), T("Mascotas","Pets"), T("Pases","Passes")} do
+			table.insert(categories, {name, function()
+				U.premiumTab = i
+				U.render(false)
+			end, ({"amber","pink","lime"})[i], nil, (U.premiumTab or 1) == i})
+		end
+		U.chips(categories, 37)
+		U.fixedRows = U.shortfall and 4 or 2
+		if U.premiumTab == 2 then
+			text(T("Mascota garantizada • Sin sorteo", "Guaranteed pet • No random draw"), 32, gold)
+			local petCard = grid(4)
+			for i, name in {"PetLumi","PetDragon","PetPhoenix","PetTitan"} do
+				local pairId = C.directPets[name]
+				local pet = {e=pairId[1], s=pairId[2], v=1}
+				local entry = C.eggs[pet.e][pet.s]
+				local offer = offers[name]
+				local credit = (d.credits[name] or 0)>0
+				local full = count(d.pets)>=50
+				local label = if full then T("Sin espacio","Full") elseif credit then T("Recoger","Collect")
+					elseif offer then offer.price.." R$" else T("Inactivo","Unavailable")
+				petCard(entry[1], "+"..U.rate(mathLib.petRate(entry[3],1,false)*(d.pass.VIP and 2 or 1)/60).."/s",
+					label,nil,({"pink","lilac","coral","sky"})[i],
+					function(panel,h) U.portrait(panel,pet,h) end,
+					not full and (credit or offer) and function()
+						if credit then send("redeem",name) else prompt(offer) end
+					end or nil)
+			end
+			return
+		end
+		if U.premiumTab == 3 then
 		local vip = offers.VIP
 		if vip or studio or d.pass.VIP then
 			local panel = U.strip(111, "amber")
@@ -745,7 +792,7 @@ return function(U)
 				50,
 				110,
 				1,
-				T("VIP • Pico ×2 • Ingresos ×2 • 4 mascotas\nMina Cósmica y aspecto dorado", "VIP • Mining ×2 • Pet income ×2 • 4 pets\nCosmic mine and gold style"),
+				T("VIP • Pico ×2 • Ingresos ×2 • 4 mascotas\n2 premios diarios • Cósmica • Aspecto dorado", "VIP • Mining ×2 • Pet income ×2 • 4 pets\n2 daily rewards • Cosmic • Gold skin"),
 				22
 			)
 			if vip and not d.pass.VIP then
@@ -765,14 +812,33 @@ return function(U)
 				)
 			end
 		end
-		text(T("Monedas", "Coins"), 36, gold)
-        packGrid()
-        text(T("Fichas y gemas", "Tickets and gems"), 36, gold)
-        for _, currency in {{C.ticketPacks,"ticket",T("Fichas","Tickets")},{C.gemPacks,"gem",T("Gemas","Gems")}} do
+		else
+			local resources = {
+				{"coins", "coin", T("Monedas","Coins"), C.coinPacks, "amber"},
+				{"gems","gem",T("Gemas","Gems"),C.gemPacks,"lilac"},
+				{"tickets","ticket",T("Fichas","Tickets"),C.ticketPacks,"mint"},
+			}
+			local choices, selected = {}, resources[1]
+			for _,r in resources do
+				local active = (U.currency or "coins")==r[1]
+				if active then selected=r end
+				table.insert(choices,{r[3],function()
+					U.currency=r[1]
+					U.shortfall=nil
+					U.render(false)
+				end,r[5],r[2],active})
+			end
+			U.chips(choices,40)
+			U.fixedRows+=1
+			if selected[1]=="coins" then
+				packGrid()
+			else
+				local currency={selected[4],selected[2],selected[3]}
+				local currencyCard=grid(3)
             local entries={}
             for id,n in currency[1] do table.insert(entries,{id,n}) end
             table.sort(entries,function(a,b) return a[2]<b[2] end)
-            local card=grid()
+            local card=currencyCard
             for _,e in entries do
                 local v=offers[e[1]]
                 local action=v and not studio and function() prompt(v) end or nil
@@ -781,6 +847,8 @@ return function(U)
                 end,action)
             end
         end
+		return
+		end
 		local card = grid()
 		for _, entry in
 			{
@@ -848,7 +916,7 @@ return function(U)
 					if owned then nil else "gem",
 					({ "amber", "sky", "lilac", "coral" })[i],
 					function(panel, h)
-						U.preview(panel, { gear = "pick", index = 1, tint = v[5] }, h + 4)
+						U.art(panel,"pick",panel.Size.X.Offset/2,h/2,h-3,-7,v[5])
 						U.box(panel, "Frame", 18, 18, 8, h - 21, v[6])
 					end,
 					function()
@@ -910,10 +978,10 @@ return function(U)
 				"ticket",
 				({ "amber", "lilac", "coral", "sky", "pink" })[i],
 				function(panel, h)
-					local egg = U.preview(panel, { egg = i }, h)
+					local egg = U.portrait(panel, { egg = i }, h)
 					if i == 5 then
 						egg.Position = UDim2.fromScale(0.26, 0.5)
-						U.preview(panel, { e = 5, s = 2, v = 1 }, h * 0.87).Position = UDim2.fromScale(0.73, 0.5)
+						U.portrait(panel, { e = 5, s = 2, v = 1 }, h * 0.87).Position = UDim2.fromScale(0.73, 0.5)
 					end
 				end,
 				function()
@@ -953,7 +1021,7 @@ return function(U)
 				nil,
 				({ "sky", "lime", "amber", "pink" })[j - 1],
 				function(p, h)
-					U.preview(p, { e = i, s = j, v = 1 }, h + 4)
+					U.portrait(p, { e = i, s = j, v = 1 }, h + 4)
 				end
 			)
 		end
@@ -971,7 +1039,6 @@ return function(U)
 			end, T("Volver", "Back"), page("Egg"))
 		end
 	end
-	local mathLib = require(U.rs.Shared.Math)
 	local function income(p)
 		return "+" .. U.rate(mathLib.petRate(C.eggs[p.e][p.s][3], p.v, p.equipped) * (d.pass.VIP and 2 or 1) / 60) .. T(" monedas/s", " coins/s")
 	end
@@ -1017,7 +1084,8 @@ return function(U)
 			32,
 			"FFF69C"
 		)
-		U.chips({
+		local wide=U.width>=740
+		local commands={
 			{
 				T("Equipar mejor", "Equip best"),
 				function()
@@ -1034,8 +1102,8 @@ return function(U)
 				"red",
 			},
 			{ T("Fusión", "Fuse"), page("Fuse"), "lilac", "gem" },
-		})
-		U.chips({
+		}
+		local links={
 			{ T("Incubadora", "Hatchery"), page("Egg"), "pink", "Egg" },
 			{
 				T("Colección", "Index") .. "  " .. count(d.collection) .. "/" .. C.collectionSize,
@@ -1043,7 +1111,14 @@ return function(U)
 				"amber",
 				"Pets",
 			},
-		})
+		}
+		if wide then
+			for _,link in links do table.insert(commands,link) end
+			U.chips(commands,42)
+		else
+			U.chips(commands,39)
+			U.chips(links,39)
+		end
 		U.chips({
 			{
 				T("En uso", "Equipped") .. " " .. on(U.filter),
@@ -1102,7 +1177,8 @@ return function(U)
 		if #keys == 0 then
 			text(T("Sin resultados • Visita la incubadora", "No matches • Visit the hatchery"))
 		end
-		local card = grid(5, 140)
+		U.fixedRows = wide and 4 or 5
+		local card = grid(8, 136)
 		for _, k in keys do
 			local p = d.pets[k]
 			card(
@@ -1112,7 +1188,7 @@ return function(U)
 				nil,
 				p.e == 5 and "pink" or ({ "sky", "amber", "pink", "lilac" })[p.v],
 				function(panel, h)
-					U.preview(panel, p, h + 6)
+					U.portrait(panel, p, h + 6)
 					if p.equipped then
 						U.label(panel, 34, 32, 1, 1, "✓", 25, "9AFF45")
 					end
@@ -1176,7 +1252,7 @@ return function(U)
 					found and ({ "sky", "amber", "pink", "lilac" })[variant] or "slate",
 					function(panel, h)
 						if found then
-							U.preview(panel, p, h + 6)
+							U.portrait(panel, p, h + 6)
 						else
 							U.art(panel, "Lock", panel.Size.X.Offset / 2, h / 2, h * 0.85)
 						end
@@ -1201,7 +1277,7 @@ return function(U)
 			local slot = U.tile(row, w - 9, 100, (i - 1) * w + (i == 4 and 36 or 5), 4, i == 4 and "amber" or "lilac")
 			local p = if i < 4 then d.pets[U.selected[i]] else first and { e = first.e, s = first.s, v = first.v + 1 }
 			if p then
-				U.preview(slot, p, math.min(w - 9, 100))
+				U.portrait(slot, p, math.min(w - 9, 100))
 			else
 				U.label(slot, w - 9, 92, 0, 1, i == 4 and "?" or "+", 33)
 			end
@@ -1273,7 +1349,7 @@ return function(U)
 					nil,
 					i and "mint" or "sky",
 					function(panel, h)
-						U.preview(panel, p, h)
+						U.portrait(panel, p, h)
 					end,
 					function()
 						if i then

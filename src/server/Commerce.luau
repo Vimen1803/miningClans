@@ -16,6 +16,10 @@ return function(G)
 			return
 		end
 		u.pass = pass
+		if pass.Trail and not u.p.cosmetics.trail then
+			u.p.cosmetics.trail = true
+			u.p.settings.trail = true
+		end
 		u.player:SetAttribute("VIP", pass.VIP == true)
 		local slots = G.M.petSlots(pass.VIP,pass.ExtraPets)
 		for _, id in R.order(u.p) do
@@ -27,7 +31,7 @@ return function(G)
 				end
 			end
 		end
-		if u.mine and not G.access(u, u.mine.kind) then
+		if u.mine and not G.access(u, u.mine.kind) and not u.mine.perm[u.key] then
 			G.leave(u)
 		end
 		G.touch(u)
@@ -46,7 +50,7 @@ return function(G)
 	local pending = Enum.ProductPurchaseDecision.NotProcessedYet
 	market.ProcessReceipt = function(info)
 		local u = G.users[tostring(info.PlayerId)]
-		if studio or not G.ready(u) or u.player.UserId ~= info.PlayerId or u.busy or u.saving or u.critical then
+		if studio or not G.ready(u) or next(u.p.reservations) or u.player.UserId ~= info.PlayerId or u.busy or u.saving or u.critical then
 			return pending
 		end
 		local product
@@ -60,7 +64,7 @@ return function(G)
 		end
 		u.critical = true
 		local before = R.copy(u.p)
-		if not R.receipt(u.p, product, info.PurchaseId) then
+		if not R.receipt(u.p, product, info.PurchaseId, G.id()) then
 			u.critical = false
 			return pending
 		end

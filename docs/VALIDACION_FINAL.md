@@ -21,7 +21,7 @@
 | Comercio | Las simulaciones de cinco paquetes cubrieron recibos repetidos, reintentos, límite de saldo y separación de fichas. Se ensayaron seis puntos de recuperación del intercambio. |
 | Carga | Con 8 instancias y 32 salas simuladas, los descendientes de Workspace pasaron de 1 729 a 3 681, luego a 9 513 y regresaron a 1 729 al cerrar. La memoria medida en Studio pasó de 2 470 a 2 536 MB al final de esta prueba breve. Falta medir sesiones largas. |
 
-Los recorridos y baterías se ejecutaron sobre revisiones sucesivas. Los ajustes finales de la pulsación se comprobaron con ratón. Consulta [salida de Luau](Validacion.txt), [registro de Studio](Studio-Lumi.log.txt) y [procedimiento para repetir las pruebas](PRUEBAS.md).
+Los recorridos y baterías se ejecutaron sobre revisiones sucesivas. Los ajustes finales de la pulsación se comprobaron con ratón. Consulta el [procedimiento para repetir las pruebas](PRUEBAS.md).
 
 ## Límites
 

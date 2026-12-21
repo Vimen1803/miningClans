@@ -187,12 +187,12 @@ return function(U)
 		end
 	end
 	function U.grid(maxColumns, minWidth)
-		local columns = math.clamp(math.floor(U.width / (minWidth or 158)), 2, maxColumns or 4)
+		local columns = math.clamp(math.floor(U.width / (minWidth or 158)), 2, maxColumns or 7)
 		local w = math.floor((U.width - 12 * columns) / columns)
-		local h = math.clamp(w, 148, 207)
+		local h = math.clamp(math.floor(w*.91), 146, 189)
 		local index, wrap = 0, nil
 		return function(name, detail, price, icon, color, render, action, selected)
-			if not wrap then
+			if index % columns == 0 then
 				wrap = U.row(h + 8)
 				local padding = Instance.new("UIPadding", wrap)
 				padding.PaddingLeft = UDim.new(0, 5)
@@ -204,7 +204,6 @@ return function(U)
 				grid.FillDirectionMaxCells = columns
 			end
 			index += 1
-			wrap.Size = off(U.width, math.ceil(index / columns) * (h + 12) - 4)
 			local cell = box(wrap, "Frame", w, h, 0, 0)
 			cell.LayoutOrder = index
 			local b

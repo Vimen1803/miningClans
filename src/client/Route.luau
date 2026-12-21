@@ -93,8 +93,8 @@ return function(U)
 			return
 		end
 		local stand = workspace.Plaza:FindFirstChild("Sell", true)
-		local point = stand and stand.Position or Vector3.new(-23.88, 3, -9.23)
-		walk("Sell", point, Vector3.new(2, -2.5, 4))
+		local point = stand and stand.Position or Vector3.new(29.67, 3, 19.99)
+		walk("Sell", point, Vector3.new(-3, -2.5, 1))
 	end
 	function U.walkToPlot(slot)
 		if U.d.mine then return end

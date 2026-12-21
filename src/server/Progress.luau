@@ -12,6 +12,9 @@ return function(G)
 		end
 		return code, id
 	end
+	function A.redeem(u, product)
+		return equipAfterReward(u, R.claimPet(u.p, product, G.id(), os.time()))
+	end
 	function A.hatch(u, e)
 		return equipAfterReward(u, R.hatch(u.p, tonumber(e), math.random(100), G.id(), os.time(),u.allowPaidRandom))
 	end
@@ -83,6 +86,9 @@ return function(G)
 		p.gems -= amount
 		p.talents[i] += 1
 		return "OK"
+	end
+	function A.login(u, lane, day)
+		return R.claimLogin(u.p, u.pass.VIP, lane, day)
 	end
 	function A.claim(u, key)
 		local i = tonumber(key)

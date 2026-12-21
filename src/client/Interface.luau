@@ -65,13 +65,34 @@ return function(U)
 		U.open(nil)
 	end, "red", 38)
 	close.Name = "Close"
-	local list = box(window, "ScrollingFrame", 1, 1, 12, 64)
+	local list = box(window, "Frame", 1, 1, 12, 64)
 	list.Name = "Content"
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = rgb("D8FFFF")
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.CanvasSize = UDim2.new()
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	local fit = Instance.new("UIScale",list)
+	local footer = box(window,"Frame",1,46,0,0)
+	footer.Name = "Navigation"
+	local previous = button(footer,70,38,5,1,"◀",function() U.flip(-1) end,"sky",20)
+	local nextButton = button(footer,70,38,155,1,"▶",function() U.flip(1) end,"lime",20)
+	local counter = label(footer,80,40,75,0,"",18)
+	local current = 1
+	local pages, shared
+	function U.flip(delta)
+		current = math.clamp(current+delta,1,#pages)
+		for index,rows in pages do
+			for _,o in rows do o.Visible = index==current end
+		end
+		counter.Text = current.." / "..#pages
+		previous.Visible = current>1
+		nextButton.Visible = current<#pages
+		U.first = nil
+		for _,rows in {pages[current],shared} do
+			for _,o in rows do
+				U.first = U.first or o:FindFirstChildWhichIsA("GuiButton",true)
+			end
+		end
+		if UIS.GamepadEnabled and UIS:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+			GuiService.SelectedObject = U.first or (nextButton.Visible and nextButton) or close
+		end
+	end
 	local layout = Instance.new("UIListLayout", list)
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -168,6 +189,7 @@ return function(U)
 		if (code == "Funds" or code == "Tickets") and currency and type((...)) == "number"
 			and (U.page == "Confirm" or U.page == "Odds") then
 			U.shortfall = (...)
+			U.premiumTab = 1
 			U.currency = currency
 			U.returnPage = U.page == "Confirm" and U.back or U.page
 			U.open("Premium")
@@ -268,9 +290,10 @@ return function(U)
 		if not U.page then
 			return
 		end
-		local old = if keep then list.CanvasPosition else Vector2.zero
+		if not keep then current=1 end
+		U.fixedRows=0
 		for _, o in list:GetChildren() do
-			if o ~= layout then
+			if o ~= layout and o ~= fit then
 				o:Destroy()
 			end
 		end
@@ -278,22 +301,47 @@ return function(U)
  U.first = nil
 		order = 0
 		U.pages[U.page]()
-		local height = 82
-		for _, o in list:GetChildren() do
+		-- Each row is indivisible. Keep tab selectors and both trade offers in view.
+		local rows,total,pinned,maxRow = {},0,0,0
+		for _,o in list:GetChildren() do
 			if o:IsA("Frame") then
-				height += o.Size.Y.Offset + 8
+				rows[o.LayoutOrder]=o
+				total += o.Size.Y.Offset + 8
+				if o.LayoutOrder<=U.fixedRows then pinned+=o.Size.Y.Offset+8
+				else maxRow=math.max(maxRow,o.Size.Y.Offset+8) end
 			end
 		end
-		local hh = math.min(maxHeight, math.max(227, height))
-		window.Size = size(window.Size.X.Offset, hh)
-		list.Size = size(list.Size.X.Offset, hh - 81)
-		if not U.first then
-			U.first = list:FindFirstChildWhichIsA("GuiButton", true)
+		local available = maxHeight-81
+		local multi = total > available / .80
+		local room = available - (multi and 47 or 0)
+		local budget = math.max(room/.82, pinned+maxRow)
+		pages,shared={{}},{}
+		local used,highest=0,0
+		for i,o in rows do
+			local cost=o.Size.Y.Offset+8
+			if i<=U.fixedRows then table.insert(shared,o)
+			else
+				if multi and used>0 and used+cost+pinned>budget then
+					table.insert(pages,{})
+					used=0
+				end
+				table.insert(pages[#pages],o)
+				used+=cost
+				highest=math.max(highest,used)
+			end
 		end
-		list.CanvasPosition = old
-		if UIS.GamepadEnabled and UIS:GetLastInputType() == Enum.UserInputType.Gamepad1 then
-			GuiService.SelectedObject = U.first or close
-		end
+		footer.Visible = #pages>1
+		local nav = footer.Visible and 47 or 0
+		local height = math.max(1,pinned+highest)
+		fit.Scale = math.min(1,(available-nav)/height)
+		local ww=window.Size.X.Offset
+		local hh=maxHeight
+		window.Size=size(ww,hh)
+		list.Size=size(U.width+12,height)
+		list.Position=size((ww-(U.width+12)*fit.Scale)/2,64+(available-nav-height*fit.Scale)*.5)
+		footer.Size=size(230,44)
+		footer.Position=size((ww-230)/2,hh-54)
+		U.flip(0)
 	end
 	function U.open(page)
 		if (not U.page) ~= not page then
@@ -304,7 +352,7 @@ return function(U)
 		if U.stopWalk then
 			U.stopWalk()
 		end
-		if page ~= "Premium" then U.shortfall = nil end
+		if page ~= "Premium" then U.shortfall = nil U.premiumTab = nil U.currency = nil end
 		U.page = page
 		shade.Visible = page ~= nil
 		U.down = false
@@ -340,7 +388,7 @@ return function(U)
 		local w, h = math.floor(a.X / scale.Scale), math.floor(a.Y / scale.Scale)
 		root.Size = size(w, h)
 		shade.Size = size(w, h)
-		local ww, hh = math.min(w - 36, 774), math.min(h - 50, 574)
+		local ww, hh = w - 24, h - 38
 		maxHeight = hh
 		window.Size = size(ww, hh)
 		center(window, w / 2, h / 2 + 5)
@@ -349,7 +397,7 @@ return function(U)
 		banner.Size = size(bw, 58)
 		title.Size = size(bw - 73, 54)
 		list.Size = size(ww - 24, hh - 81)
-		U.width = ww - 36
+		U.width = math.min(ww - 36, 1320)
 		center(retry, w / 2, h * 0.55)
 		center(cancel, w / 2, h * 0.78)
 		U.w = w

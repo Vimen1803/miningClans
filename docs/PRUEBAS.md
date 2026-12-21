@@ -1,8 +1,6 @@
 # Validación
 
-Consulta [Validación de Lumi](VALIDACION_FINAL.md) y [Studio-Lumi.log.txt](Studio-Lumi.log.txt) para las primeras pruebas. Los cambios del valle están en [Interfaces](INTERFACES.md).
-
-El registro [Studio.log.txt](Studio.log.txt) contiene las líneas de resultados de las pruebas locales del 20 de diciembre de 2026. Se han excluido identificadores y líneas ajenas al juego. [Validacion.txt](Validacion.txt) registra la compilación y las diez suites de lógica.
+El resumen actual está en [Actualización](ACTUALIZACION.md). Los comandos regeneran los archivos de prueba en la carpeta local ignorada .bin. Cierra cada sesión antes de iniciar otra.
 
 ## Reproducción
 

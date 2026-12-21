@@ -174,6 +174,7 @@ RS.Update.OnClientEvent:Connect(function(kind, a, b, ...)
 			sync()
 			return
 		end
+		local hadTrade = d.trade
 		local prior = d.mine and d.mine.id
 		local level = d.mine and d.mine.level
 		local previousProgress = d.mine and d.mine.progress
@@ -202,17 +203,19 @@ RS.Update.OnClientEvent:Connect(function(kind, a, b, ...)
 		if b.pets or b.pass or b.pick or b.settings or b.cosmetics or b.outfit or b.bag then
 			U.visuals()
 		end
-		if U.page=="Premium" and (b.pass or b.allowPaidRandom~=nil or b.credits or b.cosmetics) then U.render(true) elseif U.page and U.updateBalance and (b.coins or b.gems or b.tickets) then
+		if U.page=="Premium" and (b.pass or b.allowPaidRandom~=nil or b.credits or b.cosmetics or b.pets) or U.page=="Shop" and (b.pass or b.speedUntil or b.talents or b.pick or b.bag or b.picks or b.bags or b.reb or (b.now and d.speedUntil == d.now)) then U.render(true) elseif U.page and U.updateBalance and (b.coins or b.gems or b.tickets) then
  U.updateBalance()
 		end
 		if (U.page == "Inventory" or U.page == "Sell") and (b.ore or b.quote or b.load) then
 			U.render(true)
 		end
-		if U.page == "Trade" and (b.trade ~= nil or b.reserved ~= nil) then
+		if b.trade and not hadTrade then U.tradeTab = 1 U.open("Trade")
+		elseif U.page == "Trade" and (b.trade ~= nil or b.reserved ~= nil) then
 			U.render(true)
 		end
 		if
-			U.page == "Access" and b.own ~= nil
+			(U.page == "Goals" or U.page == "Weekly" or U.page == "Calendar") and (b.login or b.pass)
+			or U.page == "Access" and b.own ~= nil
 			or U.page == "Join" and b.list
 			or U.page == "Explore" and b.plots
 			or U.page == "Party" and (b.invites or b.team ~= nil or b.people)
@@ -240,7 +243,11 @@ local function target()
 		else camera:ViewportPointToRay(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { me.Character }
+	local ignore = {}
+	for _, player in players:GetPlayers() do
+		if player.Character then table.insert(ignore, player.Character) end
+	end
+	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(ray.Origin, ray.Direction * 70, params)
 	if hit and hit.Instance:GetAttribute("Node") then
 		return hit.Instance
@@ -312,10 +319,30 @@ local function beginSwing(root, part)
 		RS.Action:FireServer("hit", Http:GenerateGUID(false), mineId, part.Name, tostring(seq))
 	end)
 end
+local insidePortal
 task.spawn(function()
 	while task.wait(0.04) do
 		local root = me.Character and me.Character.PrimaryPart
-		local valid = d.mine and controls() and root
+		if root and d.settings and not d.mine then
+			local crossing
+			for marker, sign in signs do
+				if sign.i then
+					local offset = root.Position - marker.Position
+					if math.abs(offset.X) < 6.8 and math.abs(offset.Y) < 8 and offset.Z < -3 and offset.Z > -16 then
+						crossing = sign.i
+						break
+					end
+				end
+			end
+			if crossing and crossing ~= insidePortal and not U.page then
+				U.kind = crossing
+				U.open("Portal")
+			end
+			insidePortal = crossing
+		else
+			insidePortal = nil
+		end
+		local valid = d.mine and not d.mine.spectator and controls() and root
 		if not valid then
 			U.down = false
 			releaseTarget()

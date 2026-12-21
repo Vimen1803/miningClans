@@ -4,6 +4,7 @@ return function(G)
 	local log = G.adapter("Trade_v1")
 	local R = G.R
 	local function allowed(u)
+		if u.memory and game:GetService("RunService"):IsStudio() then return true end
 		local ok, info = pcall(Policy.GetPolicyInfoForPlayerAsync, Policy, u.player)
 		return ok and info and info.IsPaidItemTradingAllowed == true
 	end
@@ -66,7 +67,8 @@ return function(G)
 	end
 	local function settle(t)
 		local a, b = t.a, t.b
-		local ia, ib = t.offers[a.key], t.offers[b.key]
+		local ia = X.describe(a.p,t.offers[a.key],G.C)
+		local ib = X.describe(b.p,t.offers[b.key],G.C)
 		if
 			not G.ready(a)
 			or not G.ready(b)
@@ -74,12 +76,10 @@ return function(G)
 			or b.critical
 			or a.saving
 			or b.saving
-			or not X.eligible(a.p, ia)
-			or not X.eligible(b.p, ib)
-			or a.p.pets[ib]
-			or b.p.pets[ia]
-			or R.count(a.p.pets) > 50
-			or R.count(b.p.pets) > 50
+			or not ia or not ib or a.failed or b.failed
+			or (ia.kind == ib.kind and (ia.amount and ia.kind ~= "ore" or ia.id == ib.id))
+			or not X.fits(a.p,ib,ia,G.C,R,R.cap(a.p,a.pass))
+			or not X.fits(b.p,ia,ib,G.C,R,R.cap(b.p,b.pass))
 		then
 			return "Invalid"
 		end
@@ -90,14 +90,12 @@ return function(G)
 		local data = {
 			id = tx,
 			state = "Prepared",
-			incoming = {
-				[a.key] = { id = ib, pet = R.copy(b.p.pets[ib]) },
-				[b.key] = { id = ia, pet = R.copy(a.p.pets[ia]) },
-			},
+			incoming = { [a.key] = ib, [b.key] = ia },
 		}
 		local logRow = G.update(log, tx, function(old)
 			return old or data
 		end)
+		-- Profiles stay locked through prepare, reservation, decision and delivery.
 		local ready = logRow
 			and logRow.state == "Prepared"
 			and X.reserve(a.p, ia, tx)
@@ -105,6 +103,8 @@ return function(G)
 			and G.save(a, false)
 			and G.save(b, false)
 		local row = resolve(tx, ready and "Committed" or "Cancelled")
+		-- A missing journal cannot have reserved either asset.
+		if not logRow and not row then row = {id=tx,state="Cancelled"} end
 		local complete = true
 		for _, v in { a, b } do
 			if not X.apply(v.p, row, v.key) or not G.save(v, false) then
@@ -118,13 +118,13 @@ return function(G)
 	end
 	function G.actions.trade(u, op, version, id)
 		local t = u.trade
-		if not t or t.pending or tostring(t.version) ~= version then
+		if not t or t.pending or (t.id.."-"..t.version) ~= version then
 			return "Expired"
 		end
 		local a, b = t.a.key, t.b.key
 		if op == "cancel" then
 			G.cancelTrade(u)
-		elseif op == "offer" and X.eligible(u.p, id) then
+		elseif op == "offer" and X.describe(u.p,id,G.C) then
 			t.offers[u.key] = id
 			t.version += 1
 			t.yes = {}
@@ -145,6 +145,8 @@ return function(G)
 		else
 			return "Wait"
 		end
+		t.a.changed = true
+		t.b.changed = true
 		return "OK"
 	end
 	function G.tradeView(u, d)
@@ -154,6 +156,7 @@ return function(G)
 			return
 		end
 		local v = {
+			id = t.id,
 			partner = if t.a == u then t.b.key else t.a.key,
 			offers = {},
 			version = t.version,
@@ -165,7 +168,7 @@ return function(G)
 		for _, player in { t.a, t.b } do
 			local id = t.offers[player.key]
 			if id then
-				v.offers[player.key] = { id = id, pet = player.p.pets[id] }
+				v.offers[player.key] = X.describe(player.p,id,G.C)
 			end
 		end
 		d.trade = v

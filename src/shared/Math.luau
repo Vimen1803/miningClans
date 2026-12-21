@@ -68,4 +68,8 @@ end
 function M.swingRate(base:number,vip:boolean?,boost:boolean,cap:number):number
  return math.min(cap, base*(if vip or boost then 2 else 1))
 end
+-- Sustained block damage before temporary combo, nearby party and critical hits.
+function M.pickDps(pick: {any}, str: number, reb: number, vip: boolean?, boost: boolean, cap: number): number
+	return M.damage(pick[3], str, reb, 1, 1, false) * M.swingRate(pick[4], vip, boost, cap)
+end
 return M

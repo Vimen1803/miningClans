@@ -36,12 +36,14 @@ return function(U)
 		wallet.Enabled = hud.Visible
 	end)
 	local values = {}
-	for i, v in { { "coin", "Premium", 193 }, { "gem", "Goals", 156 }, { "ticket", "Egg", 151 } } do
+	for i, v in { { "coin", "coins", 193 }, { "gem", "gems", 156 }, { "ticket", "tickets", 151 } } do
 		local w = v[3]
 		local b = U.button(strip, w, 42, ({ 0, 211, 383 })[i], 2, "", function()
 			U.shortfall = nil
 			U.returnPage = "Shop"
-			U.open(v[2])
+			U.currency = v[2]
+			U.premiumTab = 1
+			U.open("Premium")
 		end, "deep", 16, true)
 		b.Name = v[1]
 		U.art(b, v[1], 11, 21, 51, -8)
@@ -70,6 +72,8 @@ return function(U)
 		nav[key] = { box = holder, button = b, text = caption }
 	end
 	
+	local gift = U.tile(nav.Goals.button, 33, 33, 67, -8, "red")
+	U.art(gift, "Calendar", 16, 16, 32, -6)
 	local invite = U.button(hud, 210, 41, 0, 0, "", go("Party"), "pink", 17, true)
 	local inviteText = U.label(invite, 206, 38, 2, 0, "", 18)
 	local note = U.label(hud, 322, 22, 0, 0, "", 14)
@@ -179,12 +183,12 @@ return function(U)
 			end
 		end
 		if narrow then
-			place({ "Pets", "Shop", "Inventory", "More" }, true, portrait and 155 or 65)
+			place({ "Pets", "Shop", "Inventory", "More" }, true, portrait and 183 or 65)
 			
 		else
 			local y = mobile and math.min(top, h - 403 * side - 117) or top
 			place({ "Shop", "Pets", "Inventory", "Settings" }, false, y)
-			place(mine and { "Party", "Goals", "More" } or { "Map", "Party", "Goals", "Explore" }, true, mobile and 70 or y)
+			place(mine and { "Party", "Goals", "More" } or { "Map", "Party", "Goals", "Explore" }, true, mobile and 170 or math.max(y, 162))
 		end
 		local sx = math.max(w / 2, reserve + k * 276)
 		if portrait then
@@ -202,15 +206,23 @@ return function(U)
 			strip.Parent = hud
 			center(strip, w - k * 268 - 7, battle and h - 34 or 27, k)
 		end
-		center(note, battle and w / 2 or w - 164, battle and h - 73 or (d.collection and not next(d.collection) and (dock and 125 or 165) or (dock and 21 or 64)))
-		
 		center(boss, portrait and w / 2 or sx, 47, math.min(1, (w - (portrait and 18 or reserve + 30)) / 454))
 		center(start, w / 2, h - 48, math.min(1, (w - 105) / 345))
 		center(bag, w / 2, h - (battle and 125 or 32), math.min(1, (w - 80) / 289))
 		center(where, w / 2, h - (battle and 162 or 71))
-		local guideScale = portrait and 0.84 or math.clamp((h - 40) / 650, 0.77, 1)
-		local guideRight = w - (narrow and not portrait and 107 or 13)
-		center(tutorial, guideRight - 143 * guideScale, (dock and 16 or 61) + 48 * guideScale, guideScale)
+		-- Use the same inset and scaling space as the wallet. The safe top of the
+		-- gameplay ScreenGui can differ by an entire Roblox control bar.
+		tutorial.Parent = strip
+		local guideScale = dock and 0.9 or portrait and 1.02 or 0.84
+		local right = narrow and not portrait and 110 or 0
+		center(tutorial, 532-right-143*guideScale, 48+15+48*guideScale, guideScale)
+		note.Parent = battle and hud or strip
+		if battle then
+			center(note, w/2, h-73)
+		else
+			local showGuide = not d.collection or not next(d.collection)
+			center(note, 532-right-151, 48+18+(showGuide and (96*guideScale+14) or 0))
+		end
 		center(health, w / 2, h - (battle and 211 or 119), portrait and 0.78 or 1)
 		center(invite, w / 2, h - (mine and 171 or 109))
 		center(touchPad, w - (portrait and 82 or 173), h - (portrait and 198 or 79), portrait and 0.91 or 0.82)
@@ -256,6 +268,7 @@ return function(U)
 		for key, v in catalog do
 			nav[key].text.Text = T(v[1], v[2])
 		end
+		gift.Visible = not d.login.claimed or (d.pass.VIP and not d.login.bonus) == true
 		invite.Visible = next(d.invites) ~= nil
 		inviteText.Text = T("¡Invitación!  Ver grupo", "Invite!  Open party")
 		start.Visible = not s
@@ -263,14 +276,15 @@ return function(U)
 		cta.Text = cargo > 0 and T("Ir a vender", "Go to sell")
 			or d.own and T("Reanudar mina", "Resume mine")
 			or T("Iniciar mi mina", "Start my mine")
-		touchPad.Visible = UIS.TouchEnabled and not not s
+		touchPad.Visible = UIS.TouchEnabled and not not s and not s.spectator
 		touchLabel.Text = T("Minar", "Mine")
-		bag.Visible = not not s
+		bag.Visible = not not s and not s.spectator
 		where.Visible = not not s
 		boss.Visible = not not battle
 		if battle then
 			bossName.Text = "★  " .. U.C.mines[s.kind][5] .. "  ★"
 			life(s.bossHP, s.bossMax)
+			share.Visible = not s.spectator
 			share.Text = T("Tu daño  ", "Your damage  ")
 				.. F(s.contribution)
 				.. "  •  "
@@ -279,7 +293,8 @@ return function(U)
 				.. U.C.bossGems * s.kind .. T(" gemas", " gems")
 		end
 		if s then
-			where.Text = d.load >= d.cap and T("¡Mochila llena! Sigue las vías al ascensor", "Full bag! Follow rails to lift")
+			where.Text = s.spectator and T("Visita • Solo el grupo puede picar", "Spectating • Party members can mine")
+				or d.load >= d.cap and T("¡Mochila llena! Sigue las vías al ascensor", "Full bag! Follow rails to lift")
 				or U.C.mines[s.kind][1]
 					.. "  •  "
 					.. s.depth
@@ -294,14 +309,14 @@ return function(U)
 			end
 		end
 		if os.clock() < statusUntil then note.Text = status end
-		tutorial.Visible = not battle and not next(d.collection)
+		tutorial.Visible = not battle and not (s and s.spectator) and not next(d.collection)
 		if tutorial.Visible then
 			local step = s and (cargo > 0 and 3 or 2) or cargo > 0 and 4 or d.ach.sell and 5 or 1
 			local goal = ({
 				{"Gate1", "Entra en la mina de Piedra", "Enter the Stone mine"},
 				{"pick", "Mantén pulsado un bloque", "Hold on a block to mine"},
 				{"Map", "Sigue las vías al ascensor", "Follow the tracks to the lift"},
-				{"coin", "Vende en el puesto amarillo", "Sell at the yellow stand"},
+				{"coin", "Vende en el puesto de venta", "Sell at the ore stand"},
 				{"Egg", "Abre tu primer huevo", "Hatch your first egg"},
 			})[step]
 			if currentStep ~= step then

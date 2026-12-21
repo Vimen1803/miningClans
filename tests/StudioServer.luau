@@ -54,14 +54,17 @@ if game:GetService("RunService"):IsStudio() then
 		assert(A.reply(b, next(b.pending), "yes") == "OK")
 		assert(A.join(b, a.mine.id) == "LiftNear")
 		for i = 2, 6 do fake.leave(v[tostring(i)]) end
-		assert(A.join(b, a.mine.id) == "Denied")
+		assert(fake.canMine(a.mine,b))
 		assert(A.invite(a, "2", "visit") == "OK" and A.reply(b, next(b.pending), "yes") == "Entered")
 		assert(A.manage(a, a.mine.id, "revoke", "2") == "OK" and b.mine == nil)
 		assert(A.manage(a, a.mine.id, "Public") == "OK" and A.join(b, a.mine.id) == "Denied")
 		for i = 3, 5 do
-			assert(A.join(v[tostring(i)], a.mine.id) == "Entered")
+			local guest = v[tostring(i)]
+			assert(A.join(guest, a.mine.id) == "Denied")
+			assert(A.invite(a, guest.key,"visit") == "OK" and A.reply(guest,next(guest.pending),"yes") == "Entered")
+			assert(not fake.canMine(a.mine,guest))
 		end
-		assert(A.join(v["6"], a.mine.id) == "Full")
+		assert(A.invite(a,"6","visit") == "Denied")
 		fake.quit(a)
 		assert(b.team.lead == "2")
 		a.mine.grace = os.time()

@@ -91,6 +91,13 @@ for _, size in { Vector2.new(1280, 660), Vector2.new(390, 786), Vector2.new(805,
 	U.hud()
 	inspect(U.hudRoot)
 	inspect(me.PlayerGui.Wallet)
+	for _,b in me.PlayerGui.Wallet:GetDescendants() do
+		if b:IsA("GuiButton") and U.buttons[b] and table.find({"coin","gem","ticket"},b.Name) then
+			U.buttons[b]()
+			assert(U.page=="Premium" and U.currency==({coin="coins",gem="gems",ticket="tickets"})[b.Name])
+			U.open(nil)
+		end
+	end
 	for page in U.pages do
 		U.egg = 1
 		U.kind = 1
@@ -99,9 +106,24 @@ for _, size in { Vector2.new(1280, 660), Vector2.new(390, 786), Vector2.new(805,
 		U.tab = "pick"
 		U.open(page)
 		task.wait()
+		local window=U.root.Modal.Window
+		assert(not window.Content:IsA("ScrollingFrame"))
+		assert(window.Size.X.Offset>=U.w-25 and window.Size.Y.Offset>=U.h-40)
+		for i=1,40 do
+			task.wait()
+			local content=window.Content
+			assert(content.AbsolutePosition.Y+content.AbsoluteSize.Y<=window.AbsolutePosition.Y+window.AbsoluteSize.Y+2,page)
+			if not window.Navigation.Visible or not window.Navigation:FindFirstChildWhichIsA("TextLabel") then break end
+			local index,max=window.Navigation:FindFirstChildWhichIsA("TextLabel").Text:match("(%d+) / (%d+)")
+			if not index or index==max then break end
+			U.flip(1)
+		end
+		U.flip(-100)
 		inspect(U.root.Modal.Window.Content)
 		rendered += 1
 	end
+	for i=1,4 do U.tradeTab=i U.open("Trade") inspect(U.root.Modal.Window.Content) end
+	for i=1,3 do U.premiumTab=i U.open("Premium") inspect(U.root.Modal.Window.Content) end
 	U.open(nil)
 	print("MC.UI PASS layout and callbacks", size, rendered, pressed)
 end
@@ -112,6 +134,7 @@ d.invites = {}
 U.hud()
 for _, pair in
 	{
+		{ "login", "Denied" },
 		{ "buy", "Funds" },
 		{ "hatch", "Tickets" },
 		{ "pet", "Full" },

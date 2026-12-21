@@ -28,6 +28,7 @@ local function snapshot(u)
 	local quote, load, mail = R.quote(p, 1)
 	local d = {
 		memory = u.memory,
+		login = R.loginState(p),
 		localSave = u.localSave,
 		dirty = u.rev ~= u.saved,
 		failed = u.failed,
@@ -108,9 +109,14 @@ local function snapshot(u)
         if not s and v.state == "Active" then
           d.plots[tostring(v.slot)] = {name=v.ownerName,kind=v.kind,count=R.count(v.members),policy=v.policy}
         end
-		if not v.grace and (v.policy ~= "Private" or v.perm[u.key]) and v.owner ~= u.key and not v.blocked[u.key] then
+		local worker = G.canMine(v,u)
+		local listed = v.policy == "Public" or (v.policy == "Friends" and u.friends and u.friends[v.owner])
+		if not v.grace and (worker or listed or v.perm[u.key]) and v.owner ~= u.key and not v.blocked[u.key] then
 			d.list[id] = {
 				name = v.ownerName,
+				worker = worker,
+				viewer = v.perm[u.key] == true,
+				slot = v.slot,
 				depth = v.rooms[v.max] and v.rooms[v.max].depth or 0,
 				kind = v.kind,
 				count = R.count(v.members),
@@ -137,6 +143,7 @@ local function snapshot(u)
 			id = s.id,
 			
 			level = u.level,
+			spectator = not G.canMine(s,u),
 			depth = room.depth,
 			kind = s.kind,
 			max = s.max,
@@ -188,6 +195,11 @@ local function sync(u, full)
 	u.version += 1
 	G.fire(u, full and "full" or "delta", u.version, delta)
 end
+-- Visitors can walk through other avatars without blocking the pick or the lift.
+local physics = game:GetService("PhysicsService")
+local miners = "MiningClansCharacters"
+if not physics:IsCollisionGroupRegistered(miners) then physics:RegisterCollisionGroup(miners) end
+physics:CollisionGroupSetCollidable(miners, miners, false)
 local function add(player)
 	local u = G.acquire(player)
 	if not u then
@@ -203,7 +215,25 @@ local function add(player)
 	if own then
 		own.grace = nil
 	end
+	task.spawn(function()
+		u.friends = {}
+		for key, other in G.users do
+			if other ~= u and other.player.Parent then
+				local ok, friend = pcall(player.IsFriendsWithAsync,player,other.player.UserId)
+				if ok and friend then
+					u.friends[key] = true
+					other.friends = other.friends or {}
+					other.friends[u.key] = true
+				end
+			end
+		end
+	end)
 	local function spawnChar(char)
+		local function assign(o)
+			if o:IsA("BasePart") and o.CollisionGroup=="Default" then o.CollisionGroup=miners end
+		end
+		char.DescendantAdded:Connect(assign)
+		for _, o in char:GetDescendants() do assign(o) end
 		if char:WaitForChild("HumanoidRootPart", 10) and G.ready(u) then
 			if u.mine then
 				G.teleport(u, u.mine.rooms[u.level].center + Vector3.new(0,4,12))
@@ -273,7 +303,9 @@ local persistent = {
 	rebirth = true,
 	talent = true,
 	claim = true,
+	login = true,
 	activate = true,
+	redeem = true,
 	weekly = true,
 	style = true,
 	pet = true,
@@ -298,9 +330,11 @@ local schema = {
 	hatch = { 1, 1 },
 	talent = { 1, 1 },
 	claim = { 1, 1 },
+	login = { 2, 2 },
 	setting = { 1, 1 },
 	rebirth = { 1, 1 },
 	activate = { 0, 0 },
+	redeem = { 1, 1 },
 	weekly = { 1, 1 },
 	style = { 1, 1 },
 	
@@ -383,7 +417,7 @@ RS.Action.OnServerEvent:Connect(function(player, op, rid, ...)
 	end
 	local hit = op == "hit"
 	u.rate[op] = now + (hit and 0.08 or 0.16)
-	if u.busy or u.critical or not G.guard(u) then
+	if u.busy or u.critical or next(u.p.reservations) or not G.guard(u) then
 		G.fire(u, "result", rid, "Wait")
 		return
 	end

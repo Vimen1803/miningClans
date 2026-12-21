@@ -482,7 +482,102 @@ return function(U)
 			joint.Transform = joint.C0.Rotation:Inverse() * rotation * joint.C0.Rotation
 		end
 	end)
+	-- Set dressing only exists for the current chamber. It cannot intercept strikes.
+	local scene, lastCenter
+	local function cavern(center,kind)
+		if scene then scene:Destroy() scene=nil end
+		lastCenter = center
+		if not center then return end
+		scene=Instance.new("Model")
+		scene.Name="Galería"
+		local tint=({"C66BFF","AB5CFF","FF6935","54E8FF"})[kind]
+		local rng=Random.new(kind*195)
+		local turn=CFrame.Angles
+		local function block(x,y,z,w,h,depth,c,roll,yaw,glow)
+			local part=piece(scene,cf(center+V(x,y,z))*turn(0,yaw or 0,roll or 0),V(w,h,depth),c,glow)
+			part.TopSurface=Enum.SurfaceType.Smooth
+			part.BottomSurface=Enum.SurfaceType.Smooth
+			return part
+		end
+		local function light(p,c,range)
+			local l=Instance.new("PointLight")
+			l.Color=rgb(c)
+			l.Range=range
+			l.Brightness=1.65
+			l.Parent=p
+		end
+		local function crystals(x,y,z,h,color)
+			for i=-1,1 do
+				local n=h*(1-math.abs(i)*.36)
+				local base=cf(center+V(x+i*h*.23,y,z+math.abs(i)*.5))*turn(0,.35,-i*.38)
+				local gem=piece(scene,base*cf(0,n*.39,0),V(n*.34,n*.78,n*.34),color)
+				gem.Material=Enum.Material.Ice
+				local tip=piece(scene,base*cf(0,n*.78,0)*turn(0,0,.785),V(n*.24,n*.24,n*.29),color,true)
+				tip.Transparency=.29
+				piece(scene,base*cf(-.13*n,.47*n,.18*n),V(.08,.51*n,.06),"FFE4FF",true)
+				if i==0 and h>4 then light(gem,color,11) end
+			end
+		end
+		for _,side in {-1,1} do
+			for i=-3,3 do
+				local h=rng:NextNumber(2.4,5)
+				local x=side*rng:NextNumber(12,15)
+				local z=i*5
+				block(x,8.4+h/2,z,7,h,6.3,"55466E",.08*i,.15*i).Material=Enum.Material.Slate
+				block(x+side*5,17,z,9,14,7,"40365B",.1*i,-.12*i).Material=Enum.Material.Basalt
+				if i%2==0 then crystals(x-side*2,h+8,z,5.3,tint) end
+			end
+			for _,z in {-17.5,17.5} do
+				block(side*9.8,12.7,z,6,1.1,1.35,"9B593C",side*-.78).Material=Enum.Material.Wood
+				for _,y in {3,3.55,10.4,13.8} do block(side*12,y,z,1.45,.34,1.52,"DA985E") end
+				local x=side*7
+				block(x,13.4,z,.15,3,.15,"391D39")
+				for _,y in {10.5,12.2} do block(x,y,z,1.84,.3,1.63,"41263A") end
+				for _,i in {-1,1} do block(x+i*.67,11.3,z+.67,.18,1.68,.18,"4E2D27") end
+				light(block(x,11.35,z,1.31,1.55,1.28,"FFE295",0,0,true),"FF9B39",17)
+			end
+			for i=1,3 do
+				block(side*(12+i*4),4+i,-25,7,9+i*3,8,"514367",side*.2,i*.2).Material=Enum.Material.Slate
+			end
+			crystals(side*14,11,-22,6,tint)
+		end
+		-- Timber suspension bridge and ropes above the boss.
+		for i=-10,10 do
+			local x=i*1.52
+			local y=15.8+i*i*.029
+			block(x,y,-22,1.43,.37,4.3,"A96847",i*.037).Material=Enum.Material.Wood
+			for _,s in {-1,1} do
+				block(x,y+2,-22+s*2,1.72,.19,.19,"F2AC64",i*.037)
+				if i%3==0 then block(x,y+1,-22+s*2,.24,2.7,.24,"BC7442") end
+			end
+		end
+		local water=kind==3 and "FF751D" or "29CAFF"
+		block(13,.13,-23,14,.18,8,water,0,0,true).Transparency=.29
+		for i=-3,3 do
+			local x=9+i*.8
+			local z=-25+.35*math.sin(i)
+			block(x,9,z,.89,18,1,water,0,0,i%3==0).Transparency=.24
+			block(x,1+rng:NextNumber(2,13),z+.53,.18,4,.13,kind==3 and "FFEB74" or "A5FAFF",0,0,true)
+			block(x,.46,z+1,1.6,.64,2,kind==3 and "FFB336" or "C1FDFF",.2*i,.5*i,true)
+		end
+		light(block(9,17,-26,7,1,2,water,0,0,true),water,17)
+		for i=0,6 do
+			local a=i*.225
+			for _,r in {6,9} do block(-7.5+r*math.cos(a),.24,-10-r*math.sin(a),.31,.32,2.24,"BBA8AA",0,a) end
+		end
+		block(-6,1.97,-17.35,4.3,1.94,3,"985637").Material=Enum.Material.Wood
+		for _,y in {1.13,2.94} do block(-6,y,-17.35,4.65,.29,3.3,"776C84") end
+		for _,x in {-7.4,-4.6} do
+			local wheel=block(x,.84,-15.86,.51,1.54,1.54,"393046",0,1.57)
+			wheel.Shape=Enum.PartType.Cylinder
+			block(x,.84,-15.5,.51,.51,.18,"DFA660",.785)
+		end
+		crystals(-6,2.73,-17.35,2.6,tint)
+		scene.Parent=workspace
+	end
 	Run.RenderStepped:Connect(function(dt)
+		local center = d.mine and d.mine.center or nil
+		if center ~= lastCenter then cavern(center,d.mine and d.mine.kind) end
 		local char = me.Character
 		local root = char and char.PrimaryPart
 		if not root or not pick then

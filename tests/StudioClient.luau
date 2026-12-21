@@ -10,7 +10,7 @@ if game:GetService("RunService"):IsStudio() then
 	end
 	for _, page in
 		{
-			"Menu", "Explore",
+			"Menu", "Explore", "Calendar",
 			"Talent",
 			"Trade",
 			"Map",

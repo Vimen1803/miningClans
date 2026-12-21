@@ -70,6 +70,10 @@ return function(G)
 		if not x or x.expires <= os.time() then
 			return "Expired"
 		end
+		-- The lift must be used first. Keep the invitation until expiry so it can be retried upstairs.
+		if accept == "yes" and u.mine and (x.kind == "visit" or x.kind == "travel") then
+			return "LiftNear"
+		end
 		u.pending[id] = nil
 		local from = G.users[x.from]
 		if not G.ready(from) then
@@ -125,6 +129,7 @@ return function(G)
 				v ~= u
 				and G.ready(v)
 				and v.mine == u.mine
+				and G.canMine(u.mine, v)
 				and v.level == u.level
 				and v.last > 0
 				and now - v.last <= 10

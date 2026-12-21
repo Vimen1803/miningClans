@@ -19,10 +19,9 @@ return function(G)
 			else C.ores[b.ore].units + (b.hits >= 3 and 1 or 0)
 		local eligible = {}
 		for k, n in b.damage do
-			if
-				boss and n >= math.min(b.max * 0.01, 5000 * s.kind)
-				or not boss and s.members[k] and G.ready(s.members[k])
-			then
+			local contributor = s.members[k]
+			if G.canMine(s,contributor) and G.ready(contributor)
+				and (not boss or n >= math.min(b.max * 0.01, 5000 * s.kind)) then
 				eligible[k] = n
 			end
 		end
@@ -117,7 +116,7 @@ return function(G)
 			or not b.part
 			or b.hp <= 0
 			or b.level ~= u.level
-			or not G.access(u, s.kind)
+			or not G.canMine(s, u)
 			or s.members[u.key] ~= u
 		then
 			return "Miss"

@@ -2,19 +2,19 @@
 
 Abre **MiningClans_Actual.rbxl** en Roblox Studio y pulsa **F5** en modo **Probar**. El mapa se puede editar en Workspace → Plaza. En este PC está instalado el complemento de guardado local. En una prueba individual, **Guardado local** indica que el último cambio se escribió en el perfil del equipo. Usa solo una partida individual por cuenta a la vez. Antes de detener, espera ese estado o usa **Ajustes → Guardar ahora**. Si aparece **Studio · temporal**, el progreso de esa sesión no persistirá. Consulta [operación](docs/OPERACION.md) para otros equipos.
 
-## Edición Valle
+## Plaza compartida
 
-Las [29 vistas, pruebas y límites](docs/INTERFACES.md) están documentadas. El mercado ocupa un valle con ocho edificios. Busca la moneda gigante para vender y los picos cruzados para comprar equipo. El botón de tienda sigue disponible en todas partes.
+La [guía de la actualización](docs/ACTUALIZACION.md) resume las 30 vistas y las pruebas. La plaza reúne a los jugadores de un servidor. A un lado están los puestos y al otro, cuatro túneles que abren Piedra, Amatista, Magma y Cósmica. La fuente marca el centro.
 
 ## Primer recorrido
 
-1. Abre **Minas → Piedra → Iniciar mi mina**. El portal ámbar también funciona con E o X.
+1. Abre **Minas → Piedra → Iniciar mi mina**. También puedes cruzar el umbral del túnel de piedra o activarlo con E o X.
 2. Pulsa una veta visible a menos de 18 studs para acercarte y golpearla de frente. Mantén pulsado para repetir. En mando usa RT y en pantalla táctil el botón del pico con la mira central. En la primera planta hay dos vetas de cuarzo rosa cerca de la entrada.
-3. **Mochila** muestra la carga y el valor. Sigue las vías al ascensor, elige **Volver a la plaza** y después pulsa **Ir a vender** para caminar hasta el puesto de la moneda gigante y el aro amarillo. También puedes ir a pie y pulsar E. Solo allí funciona **Vender todo**. Puedes vender sin llenar el saco.
+3. **Mochila** muestra la carga y el valor. Sigue las vías al ascensor, elige **Volver a la plaza** y después pulsa **Ir a vender** para caminar hasta el puesto de toldo azul y el aro amarillo. También puedes ir a pie y pulsar E. Solo allí funciona **Vender todo**. Puedes vender sin llenar el saco.
 4. La primera expedición y la primera venta conceden una ficha cada una. En **Mascotas → Incubadora** elige Piedra por una o Cuarzo rosa por dos para obtener a Lumi. Revisa las probabilidades, confirma y pulsa **Equipar mejor**. Las mascotas siguen al jugador en la plaza y buscan minerales en la mina. Producen monedas aunque estés quieto y no llenan la mochila. Lumi produce 6 por minuto en el inventario y 18 equipada. El HUD muestra 0,1 y 0,3 monedas/s respectivamente. El servidor acumula fracciones durante la sesión.
-5. **Tienda** está disponible también dentro de la mina. Con 500 monedas compra Hierro y pulsa **Equipar**. Si faltan monedas aparecen las recargas y la opción de ganar monedas jugando. Los pagos con Robux están desactivados en esta entrega.
+5. **Tienda** está disponible también dentro de la mina. Con 500 monedas compra Hierro y pulsa **Equipar**. Si faltan monedas aparecen las recargas y la opción de ganar monedas jugando. Los tres botones + abren directamente sus paquetes en la tienda. Las compras requieren el cliente de Roblox y están desactivadas dentro de Studio.
 6. Reanuda tu galería desde **Minas**. Camina hasta el ascensor y pulsa E, X o el control táctil para elegir entre cuatro pisos y la plaza. El contador mide las roturas de la planta. Con 25 roturas y participación propia se habilita el descenso o la salida final. Los bloques son temporales. Las estaciones y récords se guardan en el perfil.
-7. Empiezas en privado. Usa **Minas → Administrar** para dar acceso y **Grupo** para formar equipo. **Misiones** incluye contratos semanales, tareas diarias y talentos. Consulta [la validación](docs/ACTUALIZACION.md) para distinguir la partida normal de las pruebas aceleradas.
+7. Empiezas en privado. Usa **Minas → Administrar** para invitar espectadores y **Grupo** para formar equipo. Solo el dueño y su grupo pueden picar en la mina. Para intercambiar, elige Grupo → Intercambios y revisa ambas ofertas. **Misiones** incluye contratos semanales, tareas diarias y talentos. Consulta [la validación](docs/ACTUALIZACION.md) para distinguir la partida normal de las pruebas aceleradas.
 
 ## Mascotas y jefes
 
@@ -41,4 +41,3 @@ Para trabajar con [Rojo](https://rojo.space/docs/v7/), cierra la copia jugable, 
 ```
 
 Para compilar sin conectar Studio usa `.\.bin\rojo.exe build -o MiningClans_Actual.rbxl`. Para los generadores y pruebas de Studio hace falta Python 3. Se probó con Python 3.13. El ZIP de entrega excluye herramientas binarias, diagnósticos generados y referencias originales. No se necesitan para jugar.
-

@@ -1,3 +1,7 @@
 .bin/
 *.lock
 __pycache__/
+*.pyc
+docs/Studio*.log.txt
+docs/Validacion.txt
+Copias/Pruebas-*.rbxl

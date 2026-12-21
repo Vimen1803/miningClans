@@ -8,7 +8,7 @@
  "ServerScriptService":{"Game":{"$path":"src/server"}},
  "StarterGui":{"$className":"StarterGui","$properties":{"ScreenOrientation":"Sensor"}},
  "StarterPlayer":{"StarterPlayerScripts":{"GameClient":{"$path":"src/client"}}},
- "TextChatService":{"$className":"TextChatService","$properties":{"CreateDefaultTextChannels":true,"CreateDefaultCommands":true}}
+ "TextChatService":{"$className":"TextChatService","$properties":{"ChatVersion":"TextChatService","CreateDefaultTextChannels":true,"CreateDefaultCommands":true}}
  }
 }
 
