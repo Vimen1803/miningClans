@@ -42,7 +42,6 @@ return function(U)
 			U.shortfall = nil
 			U.returnPage = "Shop"
 			U.currency = v[2]
-			U.premiumTab = 1
 			U.open("Premium")
 		end, "deep", 16, true)
 		b.Name = v[1]
@@ -60,20 +59,20 @@ return function(U)
 		Party = { "Grupo", "Party", "lilac" },
 		Goals = { "Misiones", "Quests", "amber" },
 		Settings = { "Ajustes", "Settings", "ice" },
-		Explore = { "Valle","Valley","mint",go("Explore") },
+		Calendar = { "Racha", "Streak", "pink" },
 		More = { "Menú", "Menu", "sky", go("Menu") },
 	}
 	for key, item in catalog do
 		local holder = wrap(92, 88)
 		local b = U.button(holder, 92, 88, 0, 0, "", item[4] or go(key), item[3], 16, true)
 		b.Name = key
-		U.art(b, key == "More" and "Settings" or key == "Explore" and "Globe" or key, 46, 32, 63, -7)
+		U.art(b, key == "More" and "Settings" or key, 46, 32, 63, -7)
 		local caption = U.label(b, 94, 26, -1, 59, item[1], 20)
 		nav[key] = { box = holder, button = b, text = caption }
 	end
 	
-	local gift = U.tile(nav.Goals.button, 33, 33, 67, -8, "red")
-	U.art(gift, "Calendar", 16, 16, 32, -6)
+	local gift = U.tile(nav.Calendar.button, 26, 26, 69, -6, "red")
+	U.label(gift, 26, 26, 0, -1, "!", 21)
 	local invite = U.button(hud, 210, 41, 0, 0, "", go("Party"), "pink", 17, true)
 	local inviteText = U.label(invite, 206, 38, 2, 0, "", 18)
 	local note = U.label(hud, 322, 22, 0, 0, "", 14)
@@ -184,11 +183,12 @@ return function(U)
 		end
 		if narrow then
 			place({ "Pets", "Shop", "Inventory", "More" }, true, portrait and 183 or 65)
+			place({"Calendar"}, false, portrait and 183 or h * 0.41)
 			
 		else
 			local y = mobile and math.min(top, h - 403 * side - 117) or top
 			place({ "Shop", "Pets", "Inventory", "Settings" }, false, y)
-			place(mine and { "Party", "Goals", "More" } or { "Map", "Party", "Goals", "Explore" }, true, mobile and 170 or math.max(y, 162))
+			place(mine and { "Party", "Goals", "Calendar", "More" } or { "Map", "Party", "Goals", "Calendar" }, true, mobile and 170 or math.max(y, 162))
 		end
 		local sx = math.max(w / 2, reserve + k * 276)
 		if portrait then
@@ -243,6 +243,7 @@ return function(U)
 	end
 	local layoutState
 	function U.hud()
+		if U.page then U.updateIncome() end
 		local s = d.mine
 		local battle = s and s.boss == s.level
 		local state = (battle and "boss" or s and "mine" or "lobby") .. (next(d.collection) and "done" or "guide")

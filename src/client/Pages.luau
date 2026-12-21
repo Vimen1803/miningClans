@@ -128,24 +128,28 @@ return function(U)
 	end
 	local hues = { "ice", "lilac", "coral", "sky" }
 	function P.Explore()
-		title(T("Miradores del valle", "Valley lookouts"))
+		title(T("Miradores de minas", "Mine lookouts"))
 		if d.mine then
 			text(T("Vuelve a la plaza por el ascensor.", "Take the lift to the plaza."))
 			return
 		end
 		text(T("Puedes mirar desde la terraza. Para entrar necesitas permiso.", "Watch from the terrace. Entry requires access."))
 		local card = U.grid(4, 145)
+		local populated = false
 		for i = 1, C.slots do
 			local plot = d.plots[tostring(i)]
-			local kind = plot and plot.kind
-			card("#" .. i .. "  " .. (plot and plot.name or T("Libre", "Empty")),
-				kind and C.mines[kind][1] .. " · " .. plot.count or T("Mirador", "Lookout"),
-				T("Ir a pie", "Walk"), nil, kind and hues[kind] or "ice", function(p, h)
-					U.art(p, kind and "Gate" .. kind or "Globe", p.Size.X.Offset / 2, h / 2, h)
+			if not plot or not plot.kind then continue end
+			populated = true
+			card("#" .. i .. "  " .. plot.name, C.mines[plot.kind][1] .. " · " .. plot.count,
+				T("Ir a pie", "Walk"), nil, hues[plot.kind], function(p, h)
+					U.art(p, "Gate" .. plot.kind, p.Size.X.Offset / 2, h / 2, h)
 				end, function()
 					open(nil)
 					U.walkToPlot(i)
 				end)
+		end
+		if not populated then
+			text(T("Aún no hay minas abiertas.", "No mines are open yet."))
 		end
 		btn(T("Solicitar acceso", "Visit mines"), page("Join"), "mint")
 	end
@@ -197,7 +201,7 @@ return function(U)
 				"amber",
 				"Map",
 			},
-			{ T("Valle", "Valley"), page("Explore"), "mint", "Globe" },
+			{ T("Miradores", "Lookouts"), page("Explore"), "mint", "Globe" },
 			{ T("Visitar minas", "Visit mines"), page("Join"), "lilac", "Party" },
 		})
 		text(
@@ -690,9 +694,7 @@ return function(U)
 	local function packGrid()
 		local sorted = {}
 		for id, amount in C.coinPacks do
-			if offers[id] or studio then
-				table.insert(sorted, { id, amount })
-			end
+			table.insert(sorted, { id, amount })
 		end
 		table.sort(sorted, function(a, b)
 			return a[2] < b[2]
@@ -751,39 +753,64 @@ return function(U)
 			U.updateBalance()
 			pair(T("Volver", "Back"), page(U.returnPage or "Shop"), T("Ganar jugando", "Earn by playing"), page("Goals"), "ice", "mint")
 		end
-		local categories = {}
-		for i, name in {T("Saldo","Funds"), T("Mascotas","Pets"), T("Pases","Passes")} do
-			table.insert(categories, {name, function()
-				U.premiumTab = i
-				U.render(false)
-			end, ({"amber","pink","lime"})[i], nil, (U.premiumTab or 1) == i})
+		local function section(key, name, icon)
+			local strip = U.strip(42, "deep")
+			strip.Parent.Name = "Section_" .. key
+			U.art(strip, icon, 25, 20, 36, -7)
+			U.label(strip, U.width - 110, 40, 50, 0, name, 22)
 		end
-		U.chips(categories, 37)
-		U.fixedRows = U.shortfall and 4 or 2
-		if U.premiumTab == 2 then
-			text(T("Mascota garantizada • Sin sorteo", "Guaranteed pet • No random draw"), 32, gold)
-			local petCard = grid(4)
-			for i, name in {"PetLumi","PetDragon","PetPhoenix","PetTitan"} do
-				local pairId = C.directPets[name]
-				local pet = {e=pairId[1], s=pairId[2], v=1}
-				local entry = C.eggs[pet.e][pet.s]
-				local offer = offers[name]
-				local credit = (d.credits[name] or 0)>0
-				local full = count(d.pets)>=50
-				local label = if full then T("Sin espacio","Full") elseif credit then T("Recoger","Collect")
-					elseif offer then offer.price.." R$" else T("Inactivo","Unavailable")
-				petCard(entry[1], "+"..U.rate(mathLib.petRate(entry[3],1,false)*(d.pass.VIP and 2 or 1)/60).."/s",
-					label,nil,({"pink","lilac","coral","sky"})[i],
-					function(panel,h) U.portrait(panel,pet,h) end,
-					not full and (credit or offer) and function()
-						if credit then send("redeem",name) else prompt(offer) end
-					end or nil)
+		local groups = {
+			{"coins", "coin", T("Monedas","Coins"), C.coinPacks, "amber"},
+			{"gems","gem",T("Gemas","Gems"),C.gemPacks,"lilac"},
+			{"tickets","ticket",T("Fichas","Tickets"),C.ticketPacks,"mint"},
+		}
+		-- All products share one scroll. Wallet shortcuts put their currency first.
+		for i, group in groups do
+			if group[1] == U.currency then
+				table.insert(groups, 1, table.remove(groups,i))
+				break
 			end
-			return
 		end
-		if U.premiumTab == 3 then
+		for _, group in groups do
+			section(group[1], group[3], group[2])
+			if group[1] == "coins" then
+				packGrid()
+				continue
+			end
+			local card = grid(3)
+			local entries = {}
+			for id, amount in group[4] do table.insert(entries, {id,amount}) end
+			table.sort(entries, function(a,b) return a[2] < b[2] end)
+			for _, entry in entries do
+				local offer = offers[entry[1]]
+				local enabled = offer and not studio and d[group[1]] + entry[2] <= C.maxBalance
+				card(F(entry[2]), group[3], enabled and offer.price .. " R$" or T("Inactivo","Inactive"),
+					nil, group[5], function(panel,h)
+						U.art(panel,group[2],panel.Size.X.Offset/2,h/2,h)
+					end, enabled and function() prompt(offer) end or nil)
+			end
+		end
+		section("pets", T("Mascota garantizada • Sin sorteo", "Guaranteed pet • No random draw"), "Pets")
+		local petCard = grid(4)
+		for i, name in {"PetLumi","PetDragon","PetPhoenix","PetTitan"} do
+			local pairId = C.directPets[name]
+			local pet = {e=pairId[1], s=pairId[2], v=1}
+			local entry = C.eggs[pet.e][pet.s]
+			local offer = offers[name]
+			local credit = (d.credits[name] or 0)>0
+			local full = count(d.pets)>=50
+			local label = if full then T("Sin espacio","Full") elseif credit then T("Recoger","Collect")
+				elseif offer then offer.price.." R$" else T("Inactivo","Unavailable")
+			petCard(entry[1], "+"..U.rate(mathLib.petRate(entry[3],1,false)*(d.pass.VIP and 2 or 1)/60).."/s",
+				label,nil,({"pink","lilac","coral","sky"})[i],
+				function(panel,h) U.portrait(panel,pet,h) end,
+				not full and (credit or offer) and function()
+					if credit then send("redeem",name) else prompt(offer) end
+				end or nil)
+		end
+		section("passes", T("VIP y extras", "VIP and extras"), "VIP")
 		local vip = offers.VIP
-		if vip or studio or d.pass.VIP then
+		do
 			local panel = U.strip(111, "amber")
 			U.art(panel, "VIP", 55, 53, 92, -7)
 			U.label(
@@ -812,43 +839,6 @@ return function(U)
 				)
 			end
 		end
-		else
-			local resources = {
-				{"coins", "coin", T("Monedas","Coins"), C.coinPacks, "amber"},
-				{"gems","gem",T("Gemas","Gems"),C.gemPacks,"lilac"},
-				{"tickets","ticket",T("Fichas","Tickets"),C.ticketPacks,"mint"},
-			}
-			local choices, selected = {}, resources[1]
-			for _,r in resources do
-				local active = (U.currency or "coins")==r[1]
-				if active then selected=r end
-				table.insert(choices,{r[3],function()
-					U.currency=r[1]
-					U.shortfall=nil
-					U.render(false)
-				end,r[5],r[2],active})
-			end
-			U.chips(choices,40)
-			U.fixedRows+=1
-			if selected[1]=="coins" then
-				packGrid()
-			else
-				local currency={selected[4],selected[2],selected[3]}
-				local currencyCard=grid(3)
-            local entries={}
-            for id,n in currency[1] do table.insert(entries,{id,n}) end
-            table.sort(entries,function(a,b) return a[2]<b[2] end)
-            local card=currencyCard
-            for _,e in entries do
-                local v=offers[e[1]]
-                local action=v and not studio and function() prompt(v) end or nil
-                card(F(e[2]),currency[3],v and v.price.." R$" or T("Inactivo","Inactive"),nil,"amber",function(p,h)
-                    U.art(p,currency[2],p.Size.X.Offset/2,h/2,h)
-                end,action)
-            end
-        end
-		return
-		end
 		local card = grid()
 		for _, entry in
 			{
@@ -865,7 +855,7 @@ return function(U)
 		do
 			local k = entry[1]
 			local v = offers[k]
-			if (v or studio or d.pass[k]) and not (k == "Speed" and d.pass.VIP) then
+			if not (k == "Speed" and d.pass.VIP) then
 				local owned = d.pass[k] or k == "Trail" and d.cosmetics.trail
 				local fn
 				if not owned and v then
@@ -1077,13 +1067,6 @@ return function(U)
 				.. "/"
 				.. (3 + (d.pass.VIP and 1 or 0) + (d.pass.ExtraPets and 3 or 0))
 		)
-		text(
-			T("Ingresos automáticos  +", "Passive income  +")
-				.. U.rate(d.petRate)
-				.. T(" monedas/s  •  Equipadas ×3", " coins/s  •  Equipped ×3"),
-			32,
-			"FFF69C"
-		)
 		local wide=U.width>=740
 		local commands={
 			{
@@ -1119,65 +1102,16 @@ return function(U)
 			U.chips(commands,39)
 			U.chips(links,39)
 		end
-		U.chips({
-			{
-				T("En uso", "Equipped") .. " " .. on(U.filter),
-				function()
-					U.filter = not U.filter
-					open("Pets")
-				end,
-				"sky",
-				nil,
-				U.filter,
-			},
-			{
-				U.recent and T("Recientes", "Latest") or T("Poder", "Power"),
-				function()
-					U.recent = not U.recent
-					open("Pets")
-				end,
-				"sky",
-			},
-			{
-				T("Bloqueadas", "Locked") .. " " .. on(U.locked),
-				function()
-					U.locked = not U.locked
-					open("Pets")
-				end,
-				"sky",
-				nil,
-				U.locked,
-			},
-		}, 37)
-		local search = U.box(U.row(40), "TextBox", U.width - 5, 40, 1, 0, "193454", U.query or "", 16)
-		search.PlaceholderText = T("Buscar por nombre", "Search by name")
-		search.PlaceholderColor3 = Color3.fromHex("B9EBFF")
-		search.ClearTextOnFocus = false
-		search.FocusLost:Connect(function()
-			if U.page == "Pets" and search.Parent and U.query ~= search.Text then
-				U.query = search.Text
-				task.defer(U.render, true)
-			end
-		end)
 		local keys = {}
-		for k, p in d.pets do
-			if
-				(not U.filter or p.equipped)
-				and (not U.locked or p.locked)
-				and string.find(string.lower(petName(p)), string.lower(U.query or ""), 1, true)
-			then
-				table.insert(keys, k)
-			end
-		end
+		for id in d.pets do table.insert(keys, id) end
 		table.sort(keys, function(a, b)
-			local x = U.recent and d.pets[a].date or power(d.pets[a])
-			local y = U.recent and d.pets[b].date or power(d.pets[b])
+			local x, y = power(d.pets[a]), power(d.pets[b])
 			return if x == y then a < b else x > y
 		end)
 		if #keys == 0 then
-			text(T("Sin resultados • Visita la incubadora", "No matches • Visit the hatchery"))
+			text(T("Visita la incubadora para conseguir tu primera mascota.", "Visit the hatchery for your first pet."))
 		end
-		U.fixedRows = wide and 4 or 5
+		U.fixedRows = wide and 1 or 2
 		local card = grid(8, 136)
 		for _, k in keys do
 			local p = d.pets[k]
@@ -1263,6 +1197,7 @@ return function(U)
 		btn(T("Mascotas", "Pets"), page("Pets"))
 	end
 	function P.Fuse()
+		U.fixedRows = 1
 		for i = #U.selected, 1, -1 do
 			local p = d.pets[U.selected[i]]
 			if not p or p.equipped or p.locked or p.reserved then

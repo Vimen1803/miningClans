@@ -11,6 +11,7 @@ def patch(file,a,b):
  p.write_text(s.replace(a,b),encoding="utf8")
 patch('Kit.luau','b.Activated:Connect(function()', 'U.buttons=U.buttons or setmetatable({},{__mode="k"}) U.buttons[b]=fn b.Activated:Connect(function()')
 patch('Interface.luau','function U.open(page)','function U.open(page) if U.testClick then assert(not page or U.pages[page],page) U.visited=true return end')
+patch('Interface.luau','Connect(function() resize() end)','Connect(function() if not U.fixture then resize() end end)')
 patch('Interface.luau','local function resize()','local function resize(sample)')
 patch('Interface.luau','local a = gui.AbsoluteSize','local a = sample or gui.AbsoluteSize')
 patch('Interface.luau','Connect(resize)','Connect(resize) U.testSize=resize')

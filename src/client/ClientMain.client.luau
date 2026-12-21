@@ -42,7 +42,7 @@ CAS:BindAction("AllMenus", function(_, state)
 end, false, Enum.KeyCode.ButtonR1, Enum.KeyCode.Tab)
 CAS:BindAction("Back", function(_, state)
 	if state == Enum.UserInputState.Begin and U.page then
-		U.open(nil)
+		U.goBack()
 		return Enum.ContextActionResult.Sink
 	end
 	return Enum.ContextActionResult.Pass

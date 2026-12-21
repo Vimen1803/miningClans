@@ -107,26 +107,103 @@ for _, size in { Vector2.new(1280, 660), Vector2.new(390, 786), Vector2.new(805,
 		U.open(page)
 		task.wait()
 		local window=U.root.Modal.Window
-		assert(not window.Content:IsA("ScrollingFrame"))
-		assert(window.Size.X.Offset>=U.w-25 and window.Size.Y.Offset>=U.h-40)
-		for i=1,40 do
-			task.wait()
-			local content=window.Content
-			assert(content.AbsolutePosition.Y+content.AbsoluteSize.Y<=window.AbsolutePosition.Y+window.AbsoluteSize.Y+2,page)
-			if not window.Navigation.Visible or not window.Navigation:FindFirstChildWhichIsA("TextLabel") then break end
-			local index,max=window.Navigation:FindFirstChildWhichIsA("TextLabel").Text:match("(%d+) / (%d+)")
-			if not index or index==max then break end
-			U.flip(1)
+		local content = window.Content
+		assert(content:IsA("ScrollingFrame") and not window:FindFirstChild("Navigation"), page)
+		assert(window.Back.Visible and window.Close.Visible and window:FindFirstChild("Income",true), page)
+		if page == "Party" or page == "Settings" or page == "Confirm" then
+			assert(window.Size.X.Offset<=590 and window.Size.Y.Offset<=476, page)
+		else
+			assert(window.Size.X.Offset>=U.w-20 and window.Size.Y.Offset>=U.h-30, page)
 		end
-		U.flip(-100)
-		inspect(U.root.Modal.Window.Content)
+		if page == "Shop" or page == "Premium" or page == "Map" or page == "Inventory" or page == "Pets" then
+			assert(math.abs(window.AbsolutePosition.Y-window.Parent.AbsolutePosition.Y)<2,page)
+			local relative = window.Back.AbsolutePosition-window.AbsolutePosition
+			assert(relative.Y >= game.GuiService.TopbarInset.Height - 1 or relative.X >= game.GuiService.TopbarInset.Min.X - 1,
+				page .. " controls " .. tostring(relative) .. " " .. tostring(game.GuiService.TopbarInset))
+		end
+		assert(content.AbsolutePosition.Y+content.AbsoluteSize.Y<=window.AbsolutePosition.Y+window.AbsoluteSize.Y+2,page)
+		assert(content.AbsoluteSize.Y > 0 and content.AbsoluteCanvasSize.Y + 3 >= content.UIListLayout.AbsoluteContentSize.Y,page)
+		if page == "Pets" then assert(not window:FindFirstChildWhichIsA("TextBox",true)) end
+		if page == "Goals" or page == "Weekly" then
+			for _,item in window:GetDescendants() do
+				if item:IsA("TextLabel") then assert(not item.Text:find("Racha diaria")) end
+			end
+		end
+		if page == "Shop" or page == "Pets" or page == "Premium" or page == "Fuse" then
+			assert(window.Pinned.Size.Y.Offset > 0 and window.Pinned.Position.Y.Offset >= 66, page)
+			for _,line in content:GetDescendants() do
+				if line:IsA("UIGridLayout") then assert(line.FillDirectionMaxCells <= 4 and line.CellSize.Y.Offset >= 170) end
+			end
+		end
+		inspect(window.Pinned)
+		inspect(content)
 		rendered += 1
 	end
 	for i=1,4 do U.tradeTab=i U.open("Trade") inspect(U.root.Modal.Window.Content) end
-	for i=1,3 do U.premiumTab=i U.open("Premium") inspect(U.root.Modal.Window.Content) end
+	local win = U.root.Modal.Window
+	for _,key in {"coins","gems","tickets"} do
+		U.open(nil)
+		U.currency=key
+		U.open("Premium")
+		task.wait()
+		local list = win.Content
+		for _,name in {"coins","gems","tickets","pets","passes"} do
+			assert(list:FindFirstChild("Section_"..name),name)
+		end
+		assert(list["Section_"..key].LayoutOrder==2,key)
+		assert(list.AbsoluteCanvasSize.Y>list.AbsoluteSize.Y)
+		list.CanvasPosition=Vector2.new(0,120)
+		U.render(true)
+		task.wait()
+		assert(math.abs(list.CanvasPosition.Y-120)<2, "Scroll reset "..tostring(list.CanvasPosition))
+		inspect(list)
+	end
+	U.open(nil)
+	U.tab="pick"
+	U.open("Shop")
+	U.tab="bag"
+	U.open("Shop")
+	U.open("Premium")
+	U.buttons[win.Back]()
+	assert(U.page=="Shop" and U.tab=="bag")
+	U.buttons[win.Back]()
+	assert(U.page=="Shop" and U.tab=="pick")
+	U.buttons[win.Back]()
+	assert(not U.page)
+	U.open("Menu")
+	U.open("Settings")
+	U.buttons[win.Close]()
+	assert(not U.page)
+	U.open("Calendar")
+	U.goBack()
+	assert(not U.page)
 	U.open(nil)
 	print("MC.UI PASS layout and callbacks", size, rendered, pressed)
 end
+U.testSize(Vector2.new(1280,660))
+for i=1,46 do d.pets["extra"..i]={e=1,s=2,v=1,date=i} end
+U.selected={}
+U.open("Pets")
+U.open("Fuse")
+task.wait()
+local scroll=U.root.Modal.Window.Content
+local pinned=U.root.Modal.Window.Pinned
+local y=pinned.AbsolutePosition.Y
+scroll.CanvasPosition=Vector2.new(0,scroll.AbsoluteCanvasSize.Y)
+task.wait()
+assert(scroll.CanvasPosition.Y>1000 and pinned.AbsolutePosition.Y==y)
+local last
+for _,b in scroll:GetDescendants() do
+	if b:IsA("GuiButton") and U.buttons[b] and (not last or b.AbsolutePosition.Y>last.AbsolutePosition.Y) then last=b end
+end
+assert(last and last.AbsolutePosition.Y+last.AbsoluteSize.Y<=scroll.AbsolutePosition.Y+scroll.AbsoluteSize.Y+1)
+U.buttons[last]()
+task.wait()
+assert(#U.selected==1 and scroll.CanvasPosition.Y>1000)
+U.goBack()
+assert(U.page=="Pets")
+for i=1,46 do d.pets["extra"..i]=nil end
+print("MC.UI PASS 50 pets, scroll to last row, select, back")
 U.testSize(Vector2.new(390, 786))
 U.open(nil)
 d.mine.boss = nil
@@ -161,6 +238,7 @@ inspect(U.root.Modal.Window.Content)
 assert(U.requested == "lift")
 U.open(nil)
 d.mine = nil
+d.plots = {["1"] = {name="Miner",kind=2,count=2}}
 U.hud()
 U.open("Explore")
 inspect(U.root.Modal.Window.Content)

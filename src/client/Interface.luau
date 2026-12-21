@@ -13,7 +13,7 @@ return function(U)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Deepstar"
 	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	gui.ClipToDeviceSafeArea = true
 	gui.DisplayOrder = 5
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -60,39 +60,29 @@ return function(U)
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Position = UDim2.new(0.5, 0, 0, -11)
 	local emblem = box(banner, "Frame", 58, 58, 0, 0)
-	local title = label(banner, 300, 58, 60, 0, "", 34)
+	local title = label(banner, 300, 34, 60, 0, "", 27)
 	local close = button(window, 49, 49, 0, 0, "×", function()
 		U.open(nil)
 	end, "red", 38)
 	close.Name = "Close"
-	local list = box(window, "Frame", 1, 1, 12, 64)
-	list.Name = "Content"
-	local fit = Instance.new("UIScale",list)
-	local footer = box(window,"Frame",1,46,0,0)
-	footer.Name = "Navigation"
-	local previous = button(footer,70,38,5,1,"◀",function() U.flip(-1) end,"sky",20)
-	local nextButton = button(footer,70,38,155,1,"▶",function() U.flip(1) end,"lime",20)
-	local counter = label(footer,80,40,75,0,"",18)
-	local current = 1
-	local pages, shared
-	function U.flip(delta)
-		current = math.clamp(current+delta,1,#pages)
-		for index,rows in pages do
-			for _,o in rows do o.Visible = index==current end
-		end
-		counter.Text = current.." / "..#pages
-		previous.Visible = current>1
-		nextButton.Visible = current<#pages
-		U.first = nil
-		for _,rows in {pages[current],shared} do
-			for _,o in rows do
-				U.first = U.first or o:FindFirstChildWhichIsA("GuiButton",true)
-			end
-		end
-		if UIS.GamepadEnabled and UIS:GetLastInputType() == Enum.UserInputType.Gamepad1 then
-			GuiService.SelectedObject = U.first or (nextButton.Visible and nextButton) or close
-		end
+	local back = button(window, 49, 49, 0, 0, "←", function()
+		U.goBack()
+	end, "amber", 34)
+	back.Name = "Back"
+	local income = label(banner, 300, 21, 60, 33, "", 17, "FBFF94")
+	income.Name = "Income"
+	function U.updateIncome()
+		income.Text = T("Ingresos automáticos  +", "Passive income  +") .. U.rate(d.petRate) .. "/s"
 	end
+	local fixed = box(window, "Frame", 1, 1, 12, 64)
+	fixed.Name = "Pinned"
+	local list = box(window, "ScrollingFrame", 1, 1, 12, 64)
+	list.Name = "Content"
+	list.ClipsDescendants = true
+	list.ScrollingDirection = Enum.ScrollingDirection.Y
+	list.ScrollBarThickness = 8
+	list.ScrollBarImageColor3 = rgb("FFDE62")
+	list.CanvasSize = size(0,0)
 	local layout = Instance.new("UIListLayout", list)
 	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -189,7 +179,6 @@ return function(U)
 		if (code == "Funds" or code == "Tickets") and currency and type((...)) == "number"
 			and (U.page == "Confirm" or U.page == "Odds") then
 			U.shortfall = (...)
-			U.premiumTab = 1
 			U.currency = currency
 			U.returnPage = U.page == "Confirm" and U.back or U.page
 			U.open("Premium")
@@ -262,7 +251,6 @@ return function(U)
 		})[U.page] or "sky")
 	end
 	local order = 0
-	local maxHeight = 574
 	local function row(h)
 		order += 1
 		local o = box(list, "Frame", U.width, h, 0, 0, nil)
@@ -286,64 +274,100 @@ return function(U)
 		local b2 = button(r, w, 46, w + 17, 3, t2, g, secondColor or "lilac", 19)
 		return b, b2
 	end
+	local fullHeight, barHeight, safeLeft, safeRight = 0, 0, 0, 0
+	local history, active, restoring = {}, nil, nil
+	local function snapshot(page)
+		return {page=page, tab=U.tab or "pick", currency=U.currency, kind=U.kind, egg=U.egg,
+			pet=U.pet, variant=U.variant, tradeTab=U.tradeTab, offset=0}
+	end
+	local function same(a, b)
+		return a and b and a.page == b.page and (a.page ~= "Shop" or a.tab == b.tab)
+	end
 	function U.render(keep)
-		if not U.page then
-			return
-		end
-		if not keep then current=1 end
-		U.fixedRows=0
+		if not U.page then return end
+		local offset = if keep then list.CanvasPosition.Y elseif restoring then restoring.offset else 0
+		fixed:ClearAllChildren()
 		for _, o in list:GetChildren() do
-			if o ~= layout and o ~= fit then
-				o:Destroy()
-			end
+			if o ~= layout then o:Destroy() end
 		end
-		U.updateBalance = nil
- U.first = nil
-		order = 0
+		local compact = U.page == "Settings" or U.page == "Party" or U.page == "Confirm"
+		-- The HUD starts under CoreGui, but a full menu paints the entire device
+		-- area. Only its header needs to avoid the Roblox buttons.
+		local ww, hh = U.w, fullHeight
+		local start = math.max(70, barHeight + 4)
+		local x0, x1 = safeLeft, safeRight
+		window.Edge.Enabled = compact
+		shade.BackgroundTransparency = compact and 0.63 or 0
+		shade.BackgroundColor3 = rgb(compact and "080C30" or "1EAEFF")
+		if compact then
+			ww = math.min(U.w - 30, 550)
+			hh = math.min(math.floor(U.h * 0.92), 424)
+			start, x0, x1 = 62, 0, ww
+		end
+		local midY = compact and 24 or 34
+		local bw = math.min(x1 - x0 - 135, 560)
+		if bw < 158 then
+			-- A narrow portrait display may have no usable space beside CoreGui.
+			x0, x1, midY = 0, ww, barHeight + 32
+			start, bw = barHeight + 68, ww - 136
+		end
+		U.width = math.min(ww - 38, 1490)
+		banner.Size = size(bw, 54)
+		banner.Position = size(math.clamp(ww/2,x0 + 67 + bw/2,x1 - 67 - bw/2),midY - 27)
+		emblem.Visible = bw >= 300
+		local inset = emblem.Visible and 60 or 6
+		title.Position, title.Size = size(inset,0), size(bw-inset-6,32)
+		income.Position, income.Size = size(inset,31), size(bw-inset-6,21)
+		close.Position, back.Position = size(x1-34,midY), size(x0+34,midY)
+		U.updateIncome()
+		U.fixedRows, U.updateBalance, U.first, order = 0, nil, nil, 0
 		U.pages[U.page]()
-		-- Each row is indivisible. Keep tab selectors and both trade offers in view.
-		local rows,total,pinned,maxRow = {},0,0,0
-		for _,o in list:GetChildren() do
-			if o:IsA("Frame") then
-				rows[o.LayoutOrder]=o
-				total += o.Size.Y.Offset + 8
-				if o.LayoutOrder<=U.fixedRows then pinned+=o.Size.Y.Offset+8
-				else maxRow=math.max(maxRow,o.Size.Y.Offset+8) end
-			end
+		local rows, pinned, height = {}, 0, 0
+		for _, o in list:GetChildren() do
+			if o:IsA("Frame") then rows[o.LayoutOrder] = o end
 		end
-		local available = maxHeight-81
-		local multi = total > available / .80
-		local room = available - (multi and 47 or 0)
-		local budget = math.max(room/.82, pinned+maxRow)
-		pages,shared={{}},{}
-		local used,highest=0,0
-		for i,o in rows do
-			local cost=o.Size.Y.Offset+8
-			if i<=U.fixedRows then table.insert(shared,o)
+		for i, o in rows do
+			local cost = o.Size.Y.Offset + 8
+			if i <= U.fixedRows and pinned + cost <= hh - start - 113 then
+				o.Parent = fixed
+				o.Position = size(0, pinned)
+				pinned += cost
 			else
-				if multi and used>0 and used+cost+pinned>budget then
-					table.insert(pages,{})
-					used=0
-				end
-				table.insert(pages[#pages],o)
-				used+=cost
-				highest=math.max(highest,used)
+				height += cost
 			end
 		end
-		footer.Visible = #pages>1
-		local nav = footer.Visible and 47 or 0
-		local height = math.max(1,pinned+highest)
-		fit.Scale = math.min(1,(available-nav)/height)
-		local ww=window.Size.X.Offset
-		local hh=maxHeight
-		window.Size=size(ww,hh)
-		list.Size=size(U.width+12,height)
-		list.Position=size((ww-(U.width+12)*fit.Scale)/2,64+(available-nav-height*fit.Scale)*.5)
-		footer.Size=size(230,44)
-		footer.Position=size((ww-230)/2,hh-54)
-		U.flip(0)
+		local top, left = start + pinned, (ww - U.width - 12) / 2
+		if compact then hh = math.min(hh, top + height + 10) end
+		window.Position = size(U.w/2,compact and (fullHeight + barHeight)/2 or fullHeight/2)
+		window.Size = size(ww, hh)
+		fixed.Position, fixed.Size = size(left,start), size(U.width,pinned)
+		list.Position, list.Size = size(left,top), size(U.width+12,hh-top-10)
+		list.CanvasSize = size(0,height)
+		list.CanvasPosition = Vector2.new(0,offset)
+		if UIS.GamepadEnabled and UIS:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+			GuiService.SelectedObject = U.first or list:FindFirstChildWhichIsA("GuiButton",true) or close
+		end
+	end
+	function U.goBack()
+		if U.waiting then return end
+		local target = history[#history]
+		if not target then U.open(nil) return end
+		U.tab, U.currency, U.kind, U.egg = target.tab, target.currency, target.kind, target.egg
+		U.pet, U.variant, U.tradeTab = target.pet, target.variant, target.tradeTab
+		U.open(target.page)
 	end
 	function U.open(page)
+		local nextView = page and snapshot(page)
+		if not page then
+			table.clear(history)
+		elseif same(history[#history], nextView) then
+			restoring = table.remove(history)
+		elseif active and not same(active, nextView) and active.page ~= "Confirm" and active.page ~= "Reveal" then
+			active.offset = list.CanvasPosition.Y
+			table.insert(history, active)
+			if #history > 32 then table.remove(history, 1) end
+		end
+		active = nextView
 		if (not U.page) ~= not page then
 			pcall(function()
 				game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, page == nil)
@@ -352,7 +376,7 @@ return function(U)
 		if U.stopWalk then
 			U.stopWalk()
 		end
-		if page ~= "Premium" then U.shortfall = nil U.premiumTab = nil U.currency = nil end
+		if page ~= "Premium" then U.shortfall = nil U.currency = nil end
 		U.page = page
 		shade.Visible = page ~= nil
 		U.down = false
@@ -363,6 +387,7 @@ return function(U)
 		end
 		if page then
 			U.render(false)
+			restoring = nil
 			if not d.settings.reduce then
 				zoom.Scale = 0.89
 				U.motion(zoom, 0.205, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -382,22 +407,23 @@ return function(U)
 		if a.X == 0 or a.Y == 0 then
 			return
 		end
+		local bar = GuiService.TopbarInset
+		local top = math.min(bar.Height, a.Y / 4)
+		local display = a
+		a = Vector2.new(a.X, a.Y - top)
 		local portrait = a.Y > a.X
 		scale.Scale =
 			math.clamp(math.min(a.X / (portrait and 425 or 762), a.Y / 447), 0.42, math.clamp(a.X / 1160, 1.03, 1.32))
 		local w, h = math.floor(a.X / scale.Scale), math.floor(a.Y / scale.Scale)
 		root.Size = size(w, h)
-		shade.Size = size(w, h)
-		local ww, hh = w - 24, h - 38
-		maxHeight = hh
-		window.Size = size(ww, hh)
-		center(window, w / 2, h / 2 + 5)
-		center(close, ww - 25, 17)
-		local bw = math.min(ww - 105, 560)
-		banner.Size = size(bw, 58)
-		title.Size = size(bw - 73, 54)
-		list.Size = size(ww - 24, hh - 81)
-		U.width = math.min(ww - 36, 1320)
+		fullHeight = math.ceil(display.Y / scale.Scale)
+		barHeight = fullHeight - h
+		safeLeft = math.ceil(bar.Min.X / scale.Scale) + 3
+		safeRight = math.min(w, math.floor(bar.Max.X / scale.Scale))
+		if bar.Height == 0 then safeLeft, safeRight = 0, w end
+		root.Position = UDim2.new(0.5, 0, 0.5, top/2)
+		shade.Size, shade.Position = size(w,fullHeight), size(0,-barHeight)
+		window.AnchorPoint = Vector2.new(0.5,0.5)
 		center(retry, w / 2, h * 0.55)
 		center(cancel, w / 2, h * 0.78)
 		U.w = w
@@ -407,6 +433,7 @@ return function(U)
 			U.render(true)
 		end
 	end
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function() resize() end)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
 end

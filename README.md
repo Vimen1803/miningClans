@@ -14,13 +14,17 @@ La [guía de la actualización](docs/ACTUALIZACION.md) resume las 30 vistas y la
 4. La primera expedición y la primera venta conceden una ficha cada una. En **Mascotas → Incubadora** elige Piedra por una o Cuarzo rosa por dos para obtener a Lumi. Revisa las probabilidades, confirma y pulsa **Equipar mejor**. Las mascotas siguen al jugador en la plaza y buscan minerales en la mina. Producen monedas aunque estés quieto y no llenan la mochila. Lumi produce 6 por minuto en el inventario y 18 equipada. El HUD muestra 0,1 y 0,3 monedas/s respectivamente. El servidor acumula fracciones durante la sesión.
 5. **Tienda** está disponible también dentro de la mina. Con 500 monedas compra Hierro y pulsa **Equipar**. Si faltan monedas aparecen las recargas y la opción de ganar monedas jugando. Los tres botones + abren directamente sus paquetes en la tienda. Las compras requieren el cliente de Roblox y están desactivadas dentro de Studio.
 6. Reanuda tu galería desde **Minas**. Camina hasta el ascensor y pulsa E, X o el control táctil para elegir entre cuatro pisos y la plaza. El contador mide las roturas de la planta. Con 25 roturas y participación propia se habilita el descenso o la salida final. Los bloques son temporales. Las estaciones y récords se guardan en el perfil.
-7. Empiezas en privado. Usa **Minas → Administrar** para invitar espectadores y **Grupo** para formar equipo. Solo el dueño y su grupo pueden picar en la mina. Para intercambiar, elige Grupo → Intercambios y revisa ambas ofertas. **Misiones** incluye contratos semanales, tareas diarias y talentos. Consulta [la validación](docs/ACTUALIZACION.md) para distinguir la partida normal de las pruebas aceleradas.
+7. Empiezas en privado. Usa **Minas → Administrar** para invitar espectadores y **Grupo** para formar equipo. Solo el dueño y su grupo pueden picar en la mina. Para intercambiar, elige Grupo → Intercambios y revisa ambas ofertas. El botón **Racha** abre los premios diarios. **Misiones** incluye contratos semanales, tareas diarias y talentos. Consulta [la validación](docs/ACTUALIZACION.md) para distinguir la partida normal de las pruebas aceleradas.
+
+## Navegación
+
+Usa la flecha para regresar a la vista anterior o pulsa B en el mando. La X cierra el menú completo. Desplázate por las listas con la rueda o deslizando el dedo. En **Tienda → Robux** aparecen las tres monedas, las mascotas garantizadas, el VIP y los extras en una sola lista. Los botones **+** ponen el recurso elegido al principio.
 
 ## Mascotas y jefes
 
 La guía termina al obtener la primera mascota. Hay fichas de iniciación por 5, 15 y 25 bloques y otra por cada múltiplo de 50. Al fusionar tres mascotas idénticas obtienes una de la variante siguiente que genera lo mismo que cuatro de la anterior. La confirmación indica el coste y la vista previa compara los ingresos.
 
-Los jefes son huevos de mineral. Alcanza el 1 % del daño para participar en el reparto. Consulta [premios y validación](docs/ACTUALIZACION.md). En **Valle** puedes caminar a ocho miradores y observar la primera planta sin entrar en la mina.
+Los jefes son huevos de mineral. Alcanza el 1 % del daño para participar en el reparto. Consulta [premios y validación](docs/ACTUALIZACION.md). En **Minas → Miradores** puedes caminar a las terrazas de las minas activas y observar la primera planta sin entrar.
 
 ## Entorno editable
 

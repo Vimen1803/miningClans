@@ -168,7 +168,6 @@ return function(U: any)
 		end
 		text(T("VIP recibe un segundo premio al día. No avanza la racha dos veces.",
 			"VIP grants a second reward each day. The streak advances once."), 40, gold)
-		btn(T("Misiones", "Quests"), page("Goals"), "sky")
 	end
 	local function quests(weekly)
 		title(weekly and T("Contratos semanales", "Weekly quests") or T("Misiones", "Quests"))
@@ -178,13 +177,9 @@ return function(U: any)
 		end
 		table.insert(options, { T("Colección", "Index"), page("Index"), "pink", "Pets" })
 		U.chips(options)
-		local ready = not d.login.claimed or (d.pass.VIP and not d.login.bonus)
-		local daily = btn(T("Racha diaria  •  Día ", "Daily streak  •  Day ") .. d.login.index .. "/7" ..
-			(ready and T("     ¡Reclamar!", "     Claim!") or "   ✓"), page("Calendar"), ready and "amber" or "mint")
-		U.art(daily, "Calendar", 25, 23, 45, -7)
 		local wide = U.width>=720
 		local cards = wide and U.row(164)
-		U.fixedRows=2
+		U.fixedRows=1
 		for i, t in
 			{
 				T("Extraer bloques", "Break blocks"),
@@ -386,10 +381,10 @@ return function(U: any)
 				function()
 					send("save")
 				end,
-				green
+				green, 36
 			)
 		else
-			text(T("Perfil temporal • Solo para esta sesión", "Temporary profile • Session only"), 34)
+			text(T("Perfil temporal • Solo para esta sesión", "Temporary profile • Session only"), 26)
 		end
 		for _, entry in
 			{
@@ -401,23 +396,23 @@ return function(U: any)
 		do
 			local k = entry[1]
 			local value = d.settings[k]
-			local r = U.strip(68, "ice")
+			local r = U.strip(42, "ice")
 			local icon = ({ lang = "Globe", volume = "Pulse", reduce = "Style", invite = "Party" })[k]
-			U.art(r, icon, 36, 32, 54, -7)
-			U.label(r, U.width - 215, 59, 68, 2, entry[2], 21)
+			U.art(r, icon, 26, 21, 39, -7)
+			U.label(r, U.width - 190, k == "volume" and 28 or 40, 50, 0, entry[2], 19)
 			local caption = if type(value) == "boolean"
 				then (value and T("Sí", "Yes") or "No")
 				elseif k == "volume" then math.floor(value * 100 / 3 + 0.5) .. "%"
 				else value == "es" and "Español" or "English"
-			U.button(r, 116, 43, U.width - 140, 10, caption, function()
+			U.button(r, 112, 33, U.width - 136, 4, caption, function()
 				send("setting", k)
 			end, if k == "lang" then "lilac" elseif value == false or value == 0 then "red" else "lime")
 			if k == "volume" then
-				local meter = U.meter(r, U.width - 225, 9, 71, 51)
+				local meter = U.meter(r, U.width - 208, 6, 58, 30)
 				meter(value, 3, "")
 			end
 		end
-		btn(T("Guía de juego", "How to play"), page("Help"), green)
+		btn(T("Guía de juego", "How to play"), page("Help"), green, 36)
 	end
 	function P.Help()
 		title(T("Primeros pasos", "First steps"))
