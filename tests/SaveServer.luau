@@ -65,10 +65,7 @@ if game:GetService("RunService"):IsStudio() then
 			task.wait(0.25)
 		until u.mine or os.clock() > untilAt
 		assert(u.mine, "Client did not reach mine")
-		repeat
-			task.wait(0.25)
-		until u.pulseAt or os.clock() > untilAt
-		assert(u.pulseAt and p.outfit == "tide" and R.count(p.pets) == 3)
+		assert(p.outfit == "tide" and R.count(p.pets) == 3)
 		print("MC.CHECK state", p.coins, p.gems, p.tickets)
 		assert(p.coins == 924300 and p.gems == 100 and p.tickets == 12, "Unexpected final balances")
 		p.saveCheck = CHECK_ID

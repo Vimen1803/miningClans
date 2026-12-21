@@ -187,12 +187,14 @@ return function(U)
 		end
 	end
 	function U.grid(maxColumns, minWidth)
-		local columns = math.clamp(math.floor(U.width / (minWidth or 158)), 2, maxColumns or 4)
+		local large = ({Shop=true, Style=true, Premium=true, Pets=true, Fuse=true, Index=true, Egg=true, Inventory=true, Map=true})[U.page]
+		local columns = if large then math.clamp(math.floor(U.width / 226), 2, math.min(maxColumns or 4, 4))
+			else math.clamp(math.floor(U.width / (minWidth or 158)), 2, maxColumns or 7)
 		local w = math.floor((U.width - 12 * columns) / columns)
-		local h = math.clamp(w, 148, 207)
+		local h = if large then math.clamp(math.floor(w*.91), 170, 265) else math.clamp(math.floor(w*.91), 146, 189)
 		local index, wrap = 0, nil
 		return function(name, detail, price, icon, color, render, action, selected)
-			if not wrap then
+			if index % columns == 0 then
 				wrap = U.row(h + 8)
 				local padding = Instance.new("UIPadding", wrap)
 				padding.PaddingLeft = UDim.new(0, 5)
@@ -204,7 +206,6 @@ return function(U)
 				grid.FillDirectionMaxCells = columns
 			end
 			index += 1
-			wrap.Size = off(U.width, math.ceil(index / columns) * (h + 12) - 4)
 			local cell = box(wrap, "Frame", w, h, 0, 0)
 			cell.LayoutOrder = index
 			local b
@@ -216,10 +217,10 @@ return function(U)
 			end
 			b.Name = name
 			U.paint(b, color, selected)
-			local top = U.label(b, w - 10, 30, 5, 1, name, w < 146 and 17 or 20)
+			local top = U.label(b, w - 10, 30, 5, 1, name, w < 146 and 17 or w >= 215 and 24 or 20)
 			local art = box(b, "Frame", w, h - 88, 0, 30)
 			render(art, h - 88)
-			U.label(b, w - 8, 21, 4, h - 60, detail, 16)
+			U.label(b, w - 8, 21, 4, h - 60, detail, w >= 215 and 19 or 16)
 			local chip = U.tile(
 				b,
 				w - 16,
@@ -229,7 +230,7 @@ return function(U)
 				selected and "mint" or (not action and "deep" or icon == "coin" and "amber" or "lime")
 			)
 			local pad = icon and 29 or 3
-			U.label(chip, w - 20 - pad, 28, pad, 0, price, 17)
+			U.label(chip, w - 20 - pad, 28, pad, 0, price, w >= 215 and 20 or 17)
 			if icon then
 				U.art(chip, icon, 15, 14, 26, -8)
 			end

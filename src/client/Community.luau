@@ -46,7 +46,7 @@ return function(U: any)
 						x.name
 							.. " • "
 							.. x.kind
-							.. (d.mine and T(" • Puede cambiar de mina", " • May switch mines") or ""),
+							.. (d.mine and (x.kind == "visit" or x.kind == "travel") and T(" • Sube en el ascensor para aceptar", " • Return by lift to accept") or ""),
 						"reply",
 						id,
 						"yes"
@@ -124,12 +124,50 @@ return function(U: any)
 		end
 		text(
 			T(
-				"El grupo no da acceso a minas privadas. Bonificación por minar juntos a menos de 25 studs.",
-				"Parties need private mine access. Mine within 25 studs for a bonus."
+				"Solo el grupo puede picar. Los invitados miran. Pica a menos de 25 studs del grupo para ganar un bonus.",
+				"Only the party can mine. Guests watch. Mine within 25 studs for a bonus."
 			),
 			64
 		)
 		btn(T("Actualizar", "Refresh"), page("Party"))
+	end
+	local icons = {coins="coin", gems="gem", tickets="ticket"}
+	local function prize(item)
+		local unit = ({coins=T("monedas", "coins"), gems=T("gemas", "gems"), tickets=T("fichas", "tickets")})[item[1]]
+		return "+" .. F(item[2]) .. " " .. unit
+	end
+	function P.Calendar()
+		local state = d.login
+		title(T("Racha diaria", "Daily streak") .. "   " .. state.index .. "/7")
+		local today = C.calendar[state.index]
+		if not state.claimed then
+			btn(T("Reclamar  ", "Claim  ") .. prize(today[1]), function()
+				send("login", "free", state.day)
+			end, "lime")
+		elseif d.pass.VIP and not state.bonus then
+			btn(T("Reclamar VIP  ", "Claim VIP  ") .. prize(today[2]), function()
+				send("login", "vip", state.day)
+			end, "amber")
+		else
+			text(T("✓ Premios de hoy recogidos", "✓ Today's rewards claimed"), 32, green)
+		end
+		text(T("Reclama cada día antes de las 00:00 UTC. Si faltas un día o completas el séptimo, vuelves al día 1.",
+			"Claim before 00:00 UTC daily. Miss a day or finish day seven and the cycle restarts."), 42)
+		local card = U.grid(4, 133)
+		for index, items in C.calendar do
+			local past = index < state.index
+			local current = index == state.index
+			local done = past or current and state.claimed
+			local vipDone = current and state.bonus
+			card(T("Día ", "Day ") .. index .. (done and "  ✓" or ""), prize(items[1]),
+				"VIP " .. (vipDone and "✓ " or "") .. "+" .. F(items[2][2]), icons[items[2][1]],
+				current and "amber" or past and "mint" or index == 7 and "pink" or "lilac",
+				function(panel,h)
+					U.art(panel, icons[items[1][1]], panel.Size.X.Offset/2, h/2, h, -8)
+				end, nil, current)
+		end
+		text(T("VIP recibe un segundo premio al día. No avanza la racha dos veces.",
+			"VIP grants a second reward each day. The streak advances once."), 40, gold)
 	end
 	local function quests(weekly)
 		title(weekly and T("Contratos semanales", "Weekly quests") or T("Misiones", "Quests"))
@@ -139,6 +177,9 @@ return function(U: any)
 		end
 		table.insert(options, { T("Colección", "Index"), page("Index"), "pink", "Pets" })
 		U.chips(options)
+		local wide = U.width>=720
+		local cards = wide and U.row(164)
+		U.fixedRows=1
 		for i, t in
 			{
 				T("Extraer bloques", "Break blocks"),
@@ -149,7 +190,29 @@ return function(U: any)
 			local goal = (weekly and d.weeklyGoals or d.dailyGoals)[i]
 			local n = math.min(goal, (weekly and d.weekly or d.daily)[i])
 			local claimed = (weekly and d.weekClaims or d.claims)[tostring(i)]
-			local row = U.strip(89, claimed and "mint" or ({ "sky", "lime", "lilac" })[i])
+			local color=claimed and "mint" or ({"sky","lime","lilac"})[i]
+			if cards then
+				local w=math.floor((U.width-36)/3)
+				local card=U.tile(cards,w,156,(i-1)*(w+12)+5,4,color)
+				U.art(card,({"pick","coin",weekly and "Egg" or "Goals"})[i],30,42,45,-8)
+				U.label(card,w-58,36,51,3,t,18)
+				local x=(w+42)/2
+				U.art(card,"gem",x-55,55,26,-6)
+				U.label(card,42,24,x-42,42,"+"..(weekly and 35 or 10),17,"FFF993")
+				U.art(card,"ticket",x+17,55,27,0)
+				U.label(card,36,24,x+29,42,"+"..(weekly and 3 or i),17,"FFF993")
+				local meter=U.meter(card,w-22,23,11,77)
+				meter(n,goal)
+				if not claimed and n>=goal then
+					U.button(card,w-24,37,12,108,T("Reclamar","Claim"),function()
+						send(weekly and "weekly" or "claim",i)
+					end,"lime",18)
+				else
+					U.label(card,w-16,38,8,107,claimed and T("✓ Listo","✓ Done") or T("En curso","In progress"),18)
+				end
+				continue
+			end
+			local row = U.strip(89,color)
 			U.art(row, ({ "pick", "coin", weekly and "Egg" or "Goals" })[i], 40, 43, 65, -7)
 			local w = U.width - 214
 			U.label(row, w, 29, 79, 1, t, 20)
@@ -181,6 +244,8 @@ return function(U: any)
 			text(T("Reinicio el lunes a las 00:00 UTC", "Resets Monday at 00:00 UTC"))
 			btn(T("Aspectos", "Styles"), page("Style"))
 		else
+			local event = C.flags.community and ("   •   " .. T("Fiesta ", "Festival ")
+				.. (d.festival>d.now and d.festival-d.now.." s" or d.rocks%250 .. "/250")) or ""
 			text(
 				T("Primera venta ", "First sale ")
 					.. on(d.ach.sell)
@@ -189,15 +254,14 @@ return function(U: any)
 					.. on(d.ach.fuse)
 					.. "  •  "
 					.. T("Nueva mina ", "New mine ")
-					.. on(d.ach.mine)
+					.. on(d.ach.mine) .. event, 31
 			)
-			text(T("Bloques hasta la próxima ficha • ", "Blocks to next ticket • ") .. (50 - d.blocks % 50))
-			if C.flags.community then
-				text(
-					T("Fiesta del servidor • ", "Server celebration • ")
-						.. (d.festival > d.now and d.festival - d.now .. " s" or d.rocks % 250 .. "/250")
-				)
-			end
+			local goal = require(U.rs.Shared.Math).nextTicket(d.blocks)
+			local reward = U.strip(56, "lilac")
+			U.art(reward, "ticket", 35, 27, 55, -8)
+			local update = U.meter(reward, U.width - 96, 29, 66, 13)
+			update(d.blocks, goal, T("Siguiente ficha  ", "Next ticket  ") .. d.blocks .. " / " .. goal)
+
 		end
 	end
 	function P.Goals()
@@ -317,10 +381,10 @@ return function(U: any)
 				function()
 					send("save")
 				end,
-				green
+				green, 36
 			)
 		else
-			text(T("Perfil temporal • Solo para esta sesión", "Temporary profile • Session only"), 34)
+			text(T("Perfil temporal • Solo para esta sesión", "Temporary profile • Session only"), 26)
 		end
 		for _, entry in
 			{
@@ -328,28 +392,27 @@ return function(U: any)
 				{ "volume", T("Volumen", "Volume") },
 				{ "reduce", T("Reducir efectos", "Reduce effects") },
 				{ "invite", T("Invitaciones", "Invitations") },
-				{ "guide", T("Tutorial", "Tutorial") },
 			}
 		do
 			local k = entry[1]
 			local value = d.settings[k]
-			local r = U.strip(68, "ice")
-			local icon = ({ lang = "Globe", volume = "Pulse", reduce = "Style", invite = "Party", guide = "Help" })[k]
-			U.art(r, icon, 36, 32, 54, -7)
-			U.label(r, U.width - 215, 59, 68, 2, entry[2], 21)
+			local r = U.strip(42, "ice")
+			local icon = ({ lang = "Globe", volume = "Pulse", reduce = "Style", invite = "Party" })[k]
+			U.art(r, icon, 26, 21, 39, -7)
+			U.label(r, U.width - 190, k == "volume" and 28 or 40, 50, 0, entry[2], 19)
 			local caption = if type(value) == "boolean"
 				then (value and T("Sí", "Yes") or "No")
 				elseif k == "volume" then math.floor(value * 100 / 3 + 0.5) .. "%"
 				else value == "es" and "Español" or "English"
-			U.button(r, 116, 43, U.width - 140, 10, caption, function()
+			U.button(r, 112, 33, U.width - 136, 4, caption, function()
 				send("setting", k)
 			end, if k == "lang" then "lilac" elseif value == false or value == 0 then "red" else "lime")
 			if k == "volume" then
-				local meter = U.meter(r, U.width - 225, 9, 71, 51)
+				local meter = U.meter(r, U.width - 208, 6, 58, 30)
 				meter(value, 3, "")
 			end
 		end
-		btn(T("Guía de juego", "How to play"), page("Help"), green)
+		btn(T("Guía de juego", "How to play"), page("Help"), green, 36)
 	end
 	function P.Help()
 		title(T("Primeros pasos", "First steps"))
@@ -357,7 +420,7 @@ return function(U: any)
 			{
 				T("Entra en Minas y elige Piedra.", "Open Mines and choose Stone."),
 				T("Apunta y mantén clic, RT o el botón Minar.", "Aim and hold click, RT or Mine."),
-				T("Sigue las vías hasta el ascensor. Sube y vende en el puesto amarillo.", "Follow the rails to the lift. Sell at the yellow stand."),
+				T("Sigue las vías hasta el ascensor. Sube y vende en el puesto de venta.", "Follow the rails to the lift. Sell at the ore stand."),
 				T(
 					"Abre huevos con fichas. Tus mascotas generan monedas mientras juegas.",
 					"Use tickets for eggs. Pets earn coins while online."

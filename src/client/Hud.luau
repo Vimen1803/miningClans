@@ -36,12 +36,13 @@ return function(U)
 		wallet.Enabled = hud.Visible
 	end)
 	local values = {}
-	for i, v in { { "coin", "Premium", 193 }, { "gem", "Goals", 156 }, { "ticket", "Egg", 151 } } do
+	for i, v in { { "coin", "coins", 193 }, { "gem", "gems", 156 }, { "ticket", "tickets", 151 } } do
 		local w = v[3]
 		local b = U.button(strip, w, 42, ({ 0, 211, 383 })[i], 2, "", function()
 			U.shortfall = nil
 			U.returnPage = "Shop"
-			U.open(v[2])
+			U.currency = v[2]
+			U.open("Premium")
 		end, "deep", 16, true)
 		b.Name = v[1]
 		U.art(b, v[1], 11, 21, 51, -8)
@@ -58,22 +59,24 @@ return function(U)
 		Party = { "Grupo", "Party", "lilac" },
 		Goals = { "Misiones", "Quests", "amber" },
 		Settings = { "Ajustes", "Settings", "ice" },
-		Explore = { "Valle","Valley","mint",go("Explore") },
+		Calendar = { "Racha", "Streak", "pink" },
 		More = { "Menú", "Menu", "sky", go("Menu") },
 	}
 	for key, item in catalog do
 		local holder = wrap(92, 88)
 		local b = U.button(holder, 92, 88, 0, 0, "", item[4] or go(key), item[3], 16, true)
 		b.Name = key
-		U.art(b, key == "More" and "Settings" or key == "Explore" and "Globe" or key, 46, 32, 63, -7)
+		U.art(b, key == "More" and "Settings" or key, 46, 32, 63, -7)
 		local caption = U.label(b, 94, 26, -1, 59, item[1], 20)
 		nav[key] = { box = holder, button = b, text = caption }
 	end
 	
+	local gift = U.tile(nav.Calendar.button, 26, 26, 69, -6, "red")
+	U.label(gift, 26, 26, 0, -1, "!", 21)
 	local invite = U.button(hud, 210, 41, 0, 0, "", go("Party"), "pink", 17, true)
 	local inviteText = U.label(invite, 206, 38, 2, 0, "", 18)
 	local note = U.label(hud, 322, 22, 0, 0, "", 14)
-	local income = U.label(strip.coin, 115, 16, 38, 24, "", 15, "CEFF66")
+	local income = U.label(strip:FindFirstChild("coin"), 115, 16, 38, 24, "", 15, "CEFF66")
 	local start = wrap(338, 69)
 	local play = U.button(start, 338, 65, 0, 0, "", function()
 		if d.load + d.mail > 0 then
@@ -91,23 +94,29 @@ return function(U)
 	local fill, track, progress = U.meter(bag, 264, 36, 21, 6)
 	U.art(bag, "bag", 22, 20, 53, -9)
 	local where = U.label(hud, 345, 28, 0, 0, "", 19)
-	local tutorial = wrap(395, 59)
-	local tip = U.button(tutorial, 315, 53, 0, 0, "", function()
-		if d.mine then
-			U.open("Help")
-		elseif d.load + d.mail > 0 then
-			U.walkToSale()
-		elseif d.ach.sell then
-			U.open("Egg")
-		else
-			U.open("Map")
-		end
-	end, "ice", 16, true)
-	U.art(tip, "Help", 27, 25, 57, -6)
-	local hint = U.label(tip, 250, 50, 59, 0, "", 17)
-	local skip = U.button(tutorial, 72, 41, 323, 6, "Saltar", function()
-		U.send("setting", "guide")
-	end, "pink", 16)
+	local status, statusUntil = "", 0
+	function U.hudStatus(msg)
+		status, statusUntil = msg, os.clock() + 2.4
+		U.hud()
+		task.delay(2.45, U.hud)
+	end
+	local tutorial = wrap(286, 96)
+	tutorial.Name = "Guide"
+	local tip = U.button(tutorial, 286, 96, 0, 0, "", function()
+		if d.mine then U.open("Help")
+		elseif d.load + d.mail > 0 then U.walkToSale()
+		elseif d.ach.sell then U.open("Egg")
+		else U.open("Map") end
+	end, "amber", 16, true)
+	local badge = U.box(tip, "Frame", 58, 58, 3, 18)
+	local hint = U.label(tip, 212, 43, 62, 26, "", 17)
+	local stepLabel = U.label(tip, 212, 20, 62, 5, "", 15, "FFFAC9")
+	local steps = {}
+	for i = 1, 5 do
+		steps[i] = U.box(tip, "Frame", 38, 8, 64 + (i-1)*42, 77, "624134")
+		steps[i].Edge.Thickness = 1
+	end
+	local currentStep
 	local health = wrap(265, 57)
 	U.target = health
 	health.Visible = false
@@ -173,12 +182,13 @@ return function(U)
 			end
 		end
 		if narrow then
-			place({ "Pets", "Shop", "Inventory", "More" }, true, portrait and 155 or 65)
+			place({ "Pets", "Shop", "Inventory", "More" }, true, portrait and 183 or 65)
+			place({"Calendar"}, false, portrait and 183 or h * 0.41)
 			
 		else
 			local y = mobile and math.min(top, h - 403 * side - 117) or top
 			place({ "Shop", "Pets", "Inventory", "Settings" }, false, y)
-			place(mine and { "Party", "Goals", "More" } or { "Map", "Party", "Goals", "Explore" }, true, mobile and 70 or y)
+			place(mine and { "Party", "Goals", "Calendar", "More" } or { "Map", "Party", "Goals", "Calendar" }, true, mobile and 170 or math.max(y, 162))
 		end
 		local sx = math.max(w / 2, reserve + k * 276)
 		if portrait then
@@ -196,18 +206,23 @@ return function(U)
 			strip.Parent = hud
 			center(strip, w - k * 268 - 7, battle and h - 34 or 27, k)
 		end
-		center(note, battle and w / 2 or sx, battle and h - 73 or 68)
-		
 		center(boss, portrait and w / 2 or sx, 47, math.min(1, (w - (portrait and 18 or reserve + 30)) / 454))
 		center(start, w / 2, h - 48, math.min(1, (w - 105) / 345))
 		center(bag, w / 2, h - (battle and 125 or 32), math.min(1, (w - 80) / 289))
 		center(where, w / 2, h - (battle and 162 or 71))
-		center(
-			tutorial,
-			portrait and w / 2 or math.max(w / 2, reserve + math.min(209, w * 0.195)),
-			portrait and 114 or 118,
-			portrait and 0.94 or math.min(1, (w - reserve - (mobile and 201 or 134)) / 402)
-		)
+		-- Use the same inset and scaling space as the wallet. The safe top of the
+		-- gameplay ScreenGui can differ by an entire Roblox control bar.
+		tutorial.Parent = strip
+		local guideScale = dock and 0.9 or portrait and 1.02 or 0.84
+		local right = narrow and not portrait and 110 or 0
+		center(tutorial, 532-right-143*guideScale, 48+15+48*guideScale, guideScale)
+		note.Parent = battle and hud or strip
+		if battle then
+			center(note, w/2, h-73)
+		else
+			local showGuide = not d.collection or not next(d.collection)
+			center(note, 532-right-151, 48+18+(showGuide and (96*guideScale+14) or 0))
+		end
 		center(health, w / 2, h - (battle and 211 or 119), portrait and 0.78 or 1)
 		center(invite, w / 2, h - (mine and 171 or 109))
 		center(touchPad, w - (portrait and 82 or 173), h - (portrait and 198 or 79), portrait and 0.91 or 0.82)
@@ -228,9 +243,10 @@ return function(U)
 	end
 	local layoutState
 	function U.hud()
+		if U.page then U.updateIncome() end
 		local s = d.mine
 		local battle = s and s.boss == s.level
-		local state = battle and "boss" or s and "mine" or "lobby"
+		local state = (battle and "boss" or s and "mine" or "lobby") .. (next(d.collection) and "done" or "guide")
 		if state ~= layoutState then
 			arrange()
 			layoutState = state
@@ -253,6 +269,7 @@ return function(U)
 		for key, v in catalog do
 			nav[key].text.Text = T(v[1], v[2])
 		end
+		gift.Visible = not d.login.claimed or (d.pass.VIP and not d.login.bonus) == true
 		invite.Visible = next(d.invites) ~= nil
 		inviteText.Text = T("¡Invitación!  Ver grupo", "Invite!  Open party")
 		start.Visible = not s
@@ -260,25 +277,29 @@ return function(U)
 		cta.Text = cargo > 0 and T("Ir a vender", "Go to sell")
 			or d.own and T("Reanudar mina", "Resume mine")
 			or T("Iniciar mi mina", "Start my mine")
-		touchPad.Visible = UIS.TouchEnabled and not not s
+		touchPad.Visible = UIS.TouchEnabled and not not s and not s.spectator
 		touchLabel.Text = T("Minar", "Mine")
-		bag.Visible = not not s
+		bag.Visible = not not s and not s.spectator
 		where.Visible = not not s
 		boss.Visible = not not battle
 		if battle then
 			bossName.Text = "★  " .. U.C.mines[s.kind][5] .. "  ★"
 			life(s.bossHP, s.bossMax)
+			share.Visible = not s.spectator
 			share.Text = T("Tu daño  ", "Your damage  ")
 				.. F(s.contribution)
 				.. "  •  "
-				.. string.format("%.2f%%", 100 * s.contribution / s.bossMax)
+				.. string.format("%.1f%%", 100 * s.contribution / s.bossMax)
+				.. T("  •  Meta 1%  •  ", "  •  Goal 1%  •  ") .. U.C.bossTickets * s.kind .. T(" fichas + ", " tickets + ")
+				.. U.C.bossGems * s.kind .. T(" gemas", " gems")
 		end
 		if s then
-			where.Text = d.load >= d.cap and T("¡Mochila llena! Sigue las vías al ascensor", "Full bag! Follow rails to lift")
+			where.Text = s.spectator and T("Visita • Solo el grupo puede picar", "Spectating • Party members can mine")
+				or d.load >= d.cap and T("¡Mochila llena! Sigue las vías al ascensor", "Full bag! Follow rails to lift")
 				or U.C.mines[s.kind][1]
 					.. "  •  "
 					.. s.depth
-					.. " m   •   " .. math.min(s.progress,U.C.goal).."/"..U.C.goal.."   ×"
+					.. T(" m   •   Bloques ", " m   •   Blocks ") .. math.min(s.progress,U.C.goal).."/"..U.C.goal.."   ×"
 					.. s.factor
 					.. (s.pass and " +25%" or "")
 					.. (s.boss and not battle and T(" • Jefe ", " • Boss ") .. s.boss or "")
@@ -288,18 +309,31 @@ return function(U)
 				U.paint(progress, U.wasFull and "red" or "lime")
 			end
 		end
-		tutorial.Visible = d.settings.guide
-			and not battle
-			and not next(d.collection)
-			and (not s or (not d.ach.sell and d.load == 0))
-		skip.Caption.Text = T("Saltar", "Skip")
-		hint.Text = s and T("2/4   Mantén pulsado para picar", "2/4   Hold to mine")
-			or cargo > 0 and T("3/4   Vende en el puesto amarillo", "3/4   Sell at the yellow stand")
-			or d.ach.sell and T("4/4   Abre tu primer huevo", "4/4   Hatch your first egg")
-			or T("1/4   Entra en la mina de Piedra", "1/4   Enter the Stone mine")
+		if os.clock() < statusUntil then note.Text = status end
+		tutorial.Visible = not battle and not (s and s.spectator) and not next(d.collection)
+		if tutorial.Visible then
+			local step = s and (cargo > 0 and 3 or 2) or cargo > 0 and 4 or d.ach.sell and 5 or 1
+			local goal = ({
+				{"Gate1", "Entra en la mina de Piedra", "Enter the Stone mine"},
+				{"pick", "Mantén pulsado un bloque", "Hold on a block to mine"},
+				{"Map", "Sigue las vías al ascensor", "Follow the tracks to the lift"},
+				{"coin", "Vende en el puesto de venta", "Sell at the ore stand"},
+				{"Egg", "Abre tu primer huevo", "Hatch your first egg"},
+			})[step]
+			if currentStep ~= step then
+				badge:ClearAllChildren()
+				U.art(badge, goal[1], 29, 29, 50, -9)
+				currentStep = step
+				for i, dot in steps do
+					U.motion(dot, 0.2, {BackgroundColor3=Color3.fromHex(i < step and "69FA47" or i == step and "FFFFFF" or "624134")})
+				end
+			end
+			stepLabel.Text = T("Primeros pasos", "First steps") .. "   " .. step .. "/5"
+			hint.Text = T(goal[2], goal[3])
+		end
 		income.Visible = (d.petRate or 0) > 0
         values[1].Size = off(115,income.Visible and 24 or 38)
-        income.Text = "+" .. F(d.petRate) .. "/s"
+        income.Text = "+" .. U.rate(d.petRate) .. "/s"
 	end
 	function U.income(n)
 		if not hud.Visible or d.settings.reduce then

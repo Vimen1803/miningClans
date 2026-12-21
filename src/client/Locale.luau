@@ -7,7 +7,7 @@ return function(C)
 	for i, v in { "Stone", "Amethyst", "Magma", "Cosmic" } do
 		entry(C.mines[i], 1, v)
 	end
-	for i, v in { "Golden chest", "Mother geode", "Volcanic core", "Ancient chest" } do
+	for i, v in { "Golden egg", "Amethyst egg", "Lava egg", "Stellar egg" } do
 		entry(C.mines[i], 5, v)
 	end
 	entry(C.ores.rose, "name", "Rose quartz")

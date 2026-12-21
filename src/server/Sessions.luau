@@ -6,6 +6,13 @@ return function(G)
 	function G.access(u, i)
 		return u.p.unlocked[tostring(i)] or (i == 4 and u.pass.VIP)
 	end
+	-- Only the owner's live party may work a vein. A visit grants viewing access.
+	function G.canMine(s, u)
+		if not s or not u or s.blocked[u.key] then return false end
+		local owner = G.users[s.owner]
+		return (s.owner == u.key or (owner ~= nil and owner.team ~= nil and owner.team == u.team))
+			and G.access(u, s.kind) == true
+	end
 	function G.leave(u)
 		local s = u.mine
 		if s then
@@ -53,7 +60,7 @@ return function(G)
 		u.partyPass = false
 		local room = G.room(s, u.level)
 		G.teleport(u, room.center + Vector3.new(0, 4, 12))
-		if not u.p.ach.start then
+		if G.canMine(s,u) and not u.p.ach.start then
 			u.p.ach.start = true
 			u.p.tickets += 1
 		end
@@ -133,14 +140,8 @@ return function(G)
 			return "OK"
 		end
 		if u.mine then return "LiftNear" end
- if not G.access(u, s.kind) then
-			return "Denied"
-		end
-		local friend = false
-		if s.policy == "Friends" and u.key ~= s.owner and not invite and not s.perm[u.key] then
-			local ok, v = pcall(u.player.IsFriendsWithAsync, u.player, tonumber(s.owner))
-			friend = ok and v
-		end
+		local worker = G.canMine(s,u)
+		if not worker and not invite and not s.perm[u.key] then return "Denied" end
 		if not G.ready(u) or G.sessions[id] ~= s or s.grace then
 			return "Closed"
 		end
@@ -150,12 +151,15 @@ return function(G)
 		if invite and (invite.epoch ~= s.epoch or invite.expires <= os.time()) then
 			return "Expired"
 		end
-		if not G.R.canJoin(s, u.key, friend, invite ~= nil) then
-			return "Denied"
+		if s.blocked[u.key] then return "Denied" end
+		if not worker then
+			local visitors = 0
+			for _, other in s.members do
+				if not G.canMine(s, other) then visitors += 1 end
+			end
+			if visitors >= C.guests then return "Full" end
 		end
-		if u.key ~= s.owner and R.count(s.members) - (s.members[s.owner] and 1 or 0) >= C.guests then
-			return "Full"
-		end
+		if R.count(s.members) >= 4 + C.guests then return "Full" end
 		if invite then
 			s.perm[u.key] = true
 		end
@@ -184,7 +188,7 @@ return function(G)
 			s.epoch = G.id()
 			if action ~= "Public" then
 				for k, v in s.members do
-					if k ~= u.key and not s.perm[k] then
+					if k ~= u.key and not s.perm[k] and not G.canMine(s,v) then
 						G.leave(v)
 						G.notify(v, "Closed")
 					end
@@ -205,6 +209,7 @@ return function(G)
  local m = C.mines[s.kind]
 		local k = tostring(s.kind)
 		if dest == "next" then
+			if not G.canMine(s,u) then return "Denied" end
 			if (s.progress[j] or 0) < C.goal or not s.contrib[u.key] or not s.contrib[u.key][j] then
 				return "Goal"
 			end
@@ -239,8 +244,14 @@ return function(G)
 					G.notify(G.users[s.owner], "Idle")
 				end
 			else
-				local level = select(2, next(s.members)).level
-				if not s.Boss then
+				local level
+				for _, member in s.members do
+					if G.canMine(s,member) then
+						level = member.level
+						if member.key == s.owner then break end
+					end
+				end
+				if level and not s.Boss then
 					s.timer += 1
 					if s.timer >= C.bossInterval then
 						G.special(s, "Boss", level)

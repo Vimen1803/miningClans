@@ -8,7 +8,7 @@ local function outline(o, n, color)
 	stroke.Parent = o
 	return stroke
 end
-local function draw(parent, kind, x, y, size, tilt)
+local function draw(parent, kind, x, y, size, tilt, tint)
 	local frame = Instance.new("Frame")
 	frame.Name = kind .. "Art"
 	frame.BackgroundTransparency = 1
@@ -123,9 +123,9 @@ local function draw(parent, kind, x, y, size, tilt)
 	elseif kind == "Map" or kind == "pick" then
 		shape(28, 38, 10, 55, "BC6231", 4, 43, 3)
 		shape(27, 36, 3, 45, "FFBE5B", 2, 43)
-		shape(34, 23, 47, 13, "54CFED", 4, 40, 3)
+		shape(34, 23, 47, 13, tint or "54CFED", 4, 40, 3)
 		shape(12, 10, 19, 10, "A7F6FF", 3, 11, 3)
-		shape(53, 42, 10, 21, "58DFFF", 3, -16, 3)
+		shape(53, 42, 10, 21, tint or "58DFFF", 3, -16, 3)
 		shape(34, 21, 17, 17, "FFBC26", 3, 40, 3)
 		shape(34, 21, 8, 8, "FFF8BF", 2, 40)
 		sparkle(51, 11, 15)
@@ -133,15 +133,53 @@ local function draw(parent, kind, x, y, size, tilt)
 		shape(32, 13, 22, 17, "ED8B2F", 6, 0, 3)
 		shape(32, 14, 12, 10, ink, 3)
 		shape(32, 41, 57, 27, "DB4735", 6, 0, 3)
-		shape(32, 34, 44, 47, "FC7234", 9, 0, 3)
+		shape(32, 34, 44, 47, tint or "FC7234", 9, 0, 3)
 		shape(32, 22, 44, 21, "FFB129", 8, 0, 3)
-		shape(32, 43, 33, 17, "E04B34", 5, 0, 2)
+		shape(32, 43, 33, 17, tint or "E04B34", 5, 0, 2)
 		shape(32, 40, 31, 4, "FFBC37", 2)
 		for _, x in { 20, 44 } do
 			shape(x, 26, 6, 16, "A84029", 2, 0, 2)
 			shape(x, 29, 8, 7, "FFDD53", 2, 0, 1.8)
 		end
 		shape(32, 20, 11, 11, "89FDFF", 2, 45, 2)
+	elseif kind=="Companion" then
+		local e,s,v=tint.e,tint.s,tint.v
+		local style=({
+			{"dog","cat","mole","golem"}, {"bat","spider","golem","dragon"},
+			{"slime","dog","golem","bird"}, {"dragon","golem","drill","titan"}, {"rose"},
+		})[e][s-1]
+		local c=({"E89746","AE70FF","FF6952","44D6FB","FF87B5"})[e]
+		local edge=({"FFF3C7","FFCA2D","62FFE6","49157A"})[v]
+		if style=="golem" then c=({"9389AC","8452C6","923646","4364BE"})[e] end
+		for _,i in {-1,1} do
+			if style=="dragon" or style=="bat" or style=="bird" then
+				shape(32+24*i,27,13,28,c,4,36*i,2)
+				shape(32+21*i,15,8,17,edge,2,25*i,2)
+			elseif style=="spider" then
+				for j=-1,1 do shape(32+24*i,37+j*10,12,5,ink,3,j*27*i) end
+			elseif style=="dog" then
+				shape(32+21*i,26,13,32,"9B593C",6,-13*i,3)
+			elseif style=="cat" or style=="rose" then
+				shape(32+15*i,17,17,22,c,3,28*i,3)
+				shape(32+15*i,15,7,10,edge,2,28*i)
+			elseif style=="golem" or style=="titan" then
+				shape(32+21*i,30,14,24,edge,3,10*i,3)
+			end
+		end
+		face(32,36,39,c)
+		shape(32,20,36,6,edge,3,0,1.5)
+		shape(32,17,style=="drill" and 8 or 13,style=="drill" and 26 or 13,edge,2,style=="drill" and 0 or 45,2)
+		if style=="mole" then shape(32,42,13,8,"FF7D97",4,0,1) end
+		if style=="bird" then shape(32,42,9,9,"FFCA2D",2,45,1) end
+		if style=="rose" then shape(32,17,8,8,"FF2D7C",1,45) end
+		sparkle(45,13,9)
+	elseif kind=="Ore" then
+		shape(32,38,47,37,"574976",9,6,3)
+		for j=-1,1 do
+			shape(32+j*13,27+math.abs(j)*8,15,31,tint,3,j*29,2.4)
+			shape(29+j*13,23+math.abs(j)*8,3,16,white,2,j*29)
+		end
+		sparkle(46,12,12)
 	elseif kind == "Pets" then
 		for _, i in { -1, 1 } do
 			shape(32 + 16 * i, 16, 21, 21, "F65A9F", 4, 45, 3)
@@ -173,6 +211,14 @@ local function draw(parent, kind, x, y, size, tilt)
 		shape(32, 54, 36, 10, "CD6F24", 3, 0, 3)
 		shape(32, 53, 22, 5, "FFE15A", 2)
 		sparkle(47, 11, 14)
+	elseif kind == "Calendar" then
+		for i = -1, 1, 2 do
+			shape(32 + i*9, 15, 21, 14, "FFA01C", 7, i*30, 3)
+		end
+		shape(32, 41, 46, 34, "EA3481", 6, 0, 4)
+		shape(32, 28, 54, 14, "FF739A", 4, 0, 3)
+		shape(32, 40, 11, 37, "FFDF36", 2, 0, 2)
+		sparkle(49, 16, 16)
 	elseif kind == "Settings" then
 		for i = 0, 3 do
 			shape(32, 32, 14, 55, "CADBF0", 3, i * 45, 3)
@@ -226,7 +272,7 @@ local function draw(parent, kind, x, y, size, tilt)
 		shape(32, 32, 13, 13, "FFDC45", 8)
 		shape(42, 22, 30, 4, white, 2, -45)
 	elseif kind == "Egg" then
-		shape(32, 32, 43, 54, "FF89BB", 22, 0, 3)
+		shape(32, 32, 43, 54, tint or "FF89BB", 22, 0, 3)
 		shape(32, 36, 44, 11, "FFE488", 4)
 		shape(32, 35, 16, 16, "FF5188", 2, 45, 2)
 		sparkle(24, 18, 13)
@@ -240,6 +286,13 @@ local function draw(parent, kind, x, y, size, tilt)
 end
 return function(U)
 	U.art = draw
+	function U.portrait(parent,p,h)
+		local kind = p.egg and "Egg" or p.ore and "Ore" or "Companion"
+		local tint = p.egg and ({"FFE451","BD68FF","FF624D","48E5FF","FF89BB"})[p.egg] or p.ore or p
+		local icon = draw(parent,kind,0,0,math.min(h,parent.Size.X.Offset-4),0,tint)
+		icon.Position=UDim2.fromScale(.5,.5)
+		return icon
+	end
 	function U.bold(o, n)
 		o.Font = Enum.Font.FredokaOne
 		o.TextColor3 = rgb("FFFFFF")

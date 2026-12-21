@@ -2,7 +2,9 @@
 
 ## Estado de entrega
 
-La entrega es local. No se ha publicado una experiencia, cambiado permisos de cuenta ni creado ofertas en Creator Hub. Studio usa un perfil local con el complemento y desactiva compras. No hacen falta claves para jugar en local.
+El [juego público](https://www.roblox.com/games/98129017778200/) se publicó desde el proyecto compartido en Studio. Creator Hub confirmó el lanzamiento y la recepción del cuestionario de clasificación. Open Cloud devolvió PUBLIC. La ficha de lanzamiento indica madurez mínima y edades 16+. La ampliación de audiencia depende de los [requisitos de Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
+
+El lugar compartido es 98129017778200 y su universo es 10791487270. Usa las ofertas de este universo solo en él. Los ensayos locales de Studio mantienen los pagos desactivados.
 
 ## Guardado individual en Studio
 
@@ -12,31 +14,26 @@ El perfil normal se guarda con la clave MiningClansV1Play seguida del identifica
 
 ## Preparar el entorno
 
-1. Desde **MiningClans_Valle.rbxl**, usa Archivo → Publicar en Roblox como y crea una experiencia privada de ensayo separada. Revisa el propietario y evita sobrescribir otro lugar. Mantén un solo lugar y empieza las pruebas con ocho jugadores como máximo. Ocho es el número de minas, no un límite automático de población.
+1. Desde **MiningClans_Actual.rbxl**, usa Archivo → Publicar en Roblox como y crea una experiencia privada de ensayo separada. Revisa el propietario y evita sobrescribir otro lugar. Mantén un solo lugar y empieza las pruebas con ocho jugadores como máximo. Ocho es el número de minas, no un límite automático de población.
 2. Para ensayar persistencia en Studio, solo en una copia de ese entorno, habilita el acceso de Studio a servicios de API en Seguridad y cambia useTestStore a true en Profiles. Vuelve a compilar la copia. Studio usa el prefijo TEST_ y los servidores publicados usan LIVE_ dentro de cada universo. No habilites Studio contra datos de usuarios reales. Consulta [Data stores](https://create.roblox.com/docs/cloud-services/data-stores).
 3. Repite el recorrido dos veces, verifica que se conservan equipo, fichas, inventario, récords y misiones, que no se conserva la geometría y que una segunda carga activa rechaza el acceso. Revisa la salida de servidor y los presupuestos.
-4. En un universo de producción distinto, prepara los recursos de portada, audiencia, cuestionarios, permisos, dispositivos, idioma y límites. Publica primero en privado y habilita acceso público solo después de validar los pendientes de [PRUEBAS](PRUEBAS.md). Conserva una versión del lugar y una copia de configuración por lanzamiento.
+4. Para las actualizaciones, abre el lugar compartido de producción y contrasta el ID con el de esta guía antes de publicar. Comprueba los permisos, los productos y la ficha pública. Mantén las pruebas de fallo y los datos de ensayo fuera de producción. Conserva una versión del lugar y una copia de configuración por lanzamiento.
 
 ## Compras y restricciones
 
-En Creator Hub elige la experiencia correcta. En Monetización crea pases permanentes y productos de desarrollador, copia el identificador de cada oferta y reemplaza el cero correspondiente en src/shared/Config.luau. Mantén una configuración distinta para cada universo. Revisa [monetización](https://create.roblox.com/docs/production/monetization), [productos](https://create.roblox.com/docs/production/monetization/developer-products) y [MarketplaceService](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService). Los importes de diseño son orientativos. En el juego se consulta GetProductInfoAsync y se ocultan IDs ausentes u ofertas sin precio.
+La configuración de src/shared/Config.luau contiene los IDs de las ofertas comprobadas en Creator Hub. Usa MarketplaceService para mostrar precios reales y solicitar la compra. Los siguientes son los precios base en Robux al configurar las ofertas.
 
-| Campo | Función | Orientación en R$ |
-| --- | --- | --- |
-| passes.VIP | Acceso alternativo a Cósmica, etiqueta, apariencia, luz y acompañante | 399 |
-| passes.Party | +25 % de daño para grupo activo, sin acumular | 299 |
-| passes.Capacity | Doble capacidad con límite técnico | 199 |
-| passes.ExtraPets | Seis espacios equipados | 249 |
-| products.Coins500, Coins5000, Coins50000, Coins500000, Coins5000000 | Paquetes de 500 a 5 000 000 de monedas | Precio de Creator Hub |
-| products.Trail | Desbloqueo cosmético fijo y permanente | 49 |
-| products.Speed | Crédito para activar velocidad de pico ×2 durante 15 min, acumulable en tiempo hasta 60 min | 25 |
-| products.ServerBoost | Reservado y deshabilitado incluso si se coloca un ID | 149 |
+| Ofertas | Precios base |
+| --- | --- |
+| VIP, grupo, mochila doble, tres acompañantes | 399, 299, 199, 249 |
+| Corona, alas, mejor equipo, estela | 49, 79, 99, 49 |
+| Lumi, dragón amatista, fénix, titán | 29, 99, 199, 499 |
+| 500, 5000, 50 000, 500 000 y 5 000 000 monedas | 5, 15, 49, 149, 449 |
+| 2, 10 y 30 fichas | 9, 35, 89 |
+| 25, 100 y 400 gemas | 19, 59, 179 |
+| Velocidad por 15 minutos | 25 |
 
-Las cantidades de recarga son propuestas de configuración. Registra cada paquete con un identificador distinto e inmutable. El importe en Robux se obtiene de Roblox al mostrar una oferta activa. En Studio solo se presentan tarjetas inactivas de ejemplo. Ningún fallo de saldo abre por sí mismo el diálogo de pago. La compra del equipo debe confirmarse por separado. Los recibos repetidos se deduplican por PurchaseId. Las monedas consumen primero el saldo ganado. Desbloquear una mina con saldo comprado no concede fichas de huevo y el renacimiento reinicia todo el saldo de monedas. Los huevos solo admiten fichas obtenidas en el juego. La venta exige presencia en el puesto incluso con VIP.
-
-La estela es permanente. Evita venderla externamente de forma repetida. Antes de activar ofertas revisa su texto, propiedad, precio, límites, pago cancelado, recibo duplicado y reconexión. Studio no ejecuta ventas. El adaptador de pruebas de recibos está en tests/commerce.luau. No habilites el impulso global hasta disponer de una activación durable e idempotente por evento y servidor.
-
-Solo Commerce asigna ProcessReceipt. Verifica el comprador y la oferta, persiste derecho e identificador juntos y devuelve PurchaseGranted tras la escritura. Los fallos devuelven NotProcessedYet. Se reconsultan los pases en servidor al comprar. Ante error de comprobación no se concede el beneficio. La vía de huevos solo acepta fichas de objetivos. No existe conversión desde Robux ni venta de probabilidades. Si cambia esta separación, detén la oferta hasta evaluar [objetos aleatorios de pago](https://create.roblox.com/docs/production/monetization/paid-random-items) y [PolicyService](https://create.roblox.com/docs/reference/engine/classes/PolicyService).
+Solo Commerce asigna ProcessReceipt. Verifica el comprador y la oferta, persiste derecho e identificador juntos y devuelve PurchaseGranted tras la escritura. Los fallos devuelven NotProcessedYet. Se reconsultan los pases en servidor al comprar. Las mascotas directas son deterministas. Si la colección se llena durante el pago, se guarda un crédito recuperable en la sección de mascotas de Tienda → Robux. El saldo adquirido conserva su procedencia en intercambios. Los huevos con azar requieren fichas ganadas si la política de la cuenta impide usar las compradas. La estela es un pase permanente.
 
 El chat conserva la interfaz y el filtrado de Roblox, con un prefijo VIP verificado. No hay nombres de mina personalizados ni canal de texto alternativo. Consulta [reglas de chat](https://create.roblox.com/docs/chat/guidelines) y [TextChatService](https://create.roblox.com/docs/chat/in-experience-text-chat).
 
@@ -48,15 +45,14 @@ El chat conserva la interfaz y el filtrado de Roblox, con un prefijo VIP verific
 - Antes de un cambio de esquema conserva una copia de seguridad y un inventario de versiones de los almacenes implicados. Para restaurar, retira primero el tráfico de la versión dañada, espera el cierre de sesión y conserva una copia del registro actual. Inspecciona versiones anteriores con ListVersionsAsync y GetVersionAsync en una herramienta autorizada de servidor. Ensaya la migración en el universo de pruebas. Reconcilia recibos, entregas y reservas posteriores a la copia. Escribe mediante UpdateAsync si sigue siendo la versión esperada y no hay bloqueo vigente. Verifica recarga, saldo y unicidad de GUID antes de reabrir. No restaures un solo lado de un intercambio.
 - Vigila MC.Load, MC.Open, MC.FirstSale, MC.SaveFailed, MC.Store, MC.RewardsPending, MC.ReceiptPending y MC.Rejected en salida. No se guarda chat. La instrumentación es local, sin panel de analítica ni medición longitudinal de abandono.
 
-## Intercambio experimental
+## Intercambios
 
-flags.trade se entrega en false. El código contempla una mascota ganada por lado, en el mismo servidor. Requiere elegibilidad positiva para ambos usuarios y rechaza mascotas equipadas, bloqueadas, vinculadas o reservadas. Cada modificación cambia la versión y reinicia las aceptaciones. La segunda confirmación requiere cinco segundos.
+Se admite una oferta por jugador en el mismo servidor. Cada lado puede ofrecer una mascota, monedas, fichas, gemas, un pico, una mochila, minerales, un aspecto de equipo o cargas de velocidad. Se excluyen equipo inicial, objetos equipados, mascotas bloqueadas, pases, Robux y progreso personal. La titularidad y los límites se comprueban en servidor. Las cuentas reales necesitan el permiso IsPaidItemTradingAllowed de Roblox. La prueba local en memoria simula este permiso. Cada cambio anula ambas aceptaciones. Para confirmar hay que revisar las ofertas durante cinco segundos.
 
 Trade_v1 guarda la oferta Prepared. Se guardan primero ambas reservas, luego la decisión Committed o Cancelled. Un compromiso nunca se revierte. Cada perfil procesa una sola vez el débito y el crédito al reconciliar. Mientras falte una decisión legible, no se puede usar el artículo reservado. La recuperación funciona incluso con la interfaz apagada.
 
-No basta con cambiar la bandera. Comprueba los campos de política vigentes en la cuenta y región de prueba, mantén el rechazo por defecto si faltan, valida los seis cortes en DataStore real, dos perfiles conectados y desconexiones en ambos lados. Solo después activa la bandera en una copia privada y repite el ensayo. No se ha acreditado operación comercial en vivo.
+Quedan por ensayar los cortes de DataStore en un universo de pruebas con dos cuentas reales. No se han completado compras de pago durante la validación.
 
 ## Escalado
 
 Primero mide memoria, fotogramas, latencia y tráfico sostenido. Si ocho espacios dejan de ser viables, separa hub y minas en lugares dentro del mismo universo. Usa TeleportService en servidor y tickets de un solo uso con caducidad, sesión, destinatario y capacidad revalidados en destino. Ante fallo, libera la plaza y ofrece regreso seguro. No transportes saldos en datos de teletransporte.
-

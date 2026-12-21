@@ -53,12 +53,23 @@ function M.split(damage: { [string]: number }, units: number): { [string]: numbe
 	return out
 end
 function M.petRate(base: number, variant: number, equipped: boolean): number
-	return math.ceil(math.sqrt(base)) * 3 ^ (variant - 1) * (if equipped then 3 else 1)
+	return math.ceil(math.sqrt(base)) * 4 ^ (variant - 1) * (if equipped then 3 else 1)
+end
+-- Introductory ticket rewards, then the regular 50-block cycle.
+function M.nextTicket(blocks: number): number
+	for _, milestone in {5, 15, 25} do
+		if blocks < milestone then return milestone end
+	end
+	return blocks + 50 - blocks % 50
 end
 function M.petSlots(vip:boolean?,extra:boolean?):number
  return 3+(if vip then 1 else 0)+(if extra then 3 else 0)
 end
 function M.swingRate(base:number,vip:boolean?,boost:boolean,cap:number):number
  return math.min(cap, base*(if vip or boost then 2 else 1))
+end
+-- Sustained block damage before temporary combo, nearby party and critical hits.
+function M.pickDps(pick: {any}, str: number, reb: number, vip: boolean?, boost: boolean, cap: number): number
+	return M.damage(pick[3], str, reb, 1, 1, false) * M.swingRate(pick[4], vip, boost, cap)
 end
 return M

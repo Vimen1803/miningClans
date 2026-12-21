@@ -52,10 +52,6 @@ return function(U)
 			U.open(page)
 			return
 		end
-		U.toast(
-			mine and U.T("Al ascensor • Muévete para cancelar", "To the lift • Move to cancel")
-				or U.T("Al puesto • Muévete para cancelar", "To the stand • Move to cancel")
-		)
 		local path = paths:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = true, WaypointSpacing = 5 })
 		local ok = pcall(function()
 			path:ComputeAsync(root.Position, point + offset)
@@ -89,7 +85,7 @@ return function(U)
 		if ok and arrived() then
 			U.open(page)
 		else
-			U.toast(U.T("Ruta interrumpida. Pulsa de nuevo para reintentar.", "Path interrupted. Tap again to retry."))
+			U.feedback(U.T("Ruta interrumpida. Pulsa de nuevo para reintentar.", "Path interrupted. Tap again to retry."))
 		end
 	end
 	function U.walkToSale()
@@ -97,14 +93,13 @@ return function(U)
 			return
 		end
 		local stand = workspace.Plaza:FindFirstChild("Sell", true)
-		local point = stand and stand.Position or Vector3.new(-23.88, 3, -9.23)
-		walk("Sell", point, Vector3.new(2, -2.5, 4))
+		local point = stand and stand.Position or Vector3.new(29.67, 3, 19.99)
+		walk("Sell", point, Vector3.new(-3, -2.5, 1))
 	end
-	function U.walkToLift()
-		local s = U.d.mine
-		if not s then
-			return
-		end
-		walk("Lift", s.center + Vector3.new(0, 3, 21), Vector3.new(0, -2.4, -2), s)
+	function U.walkToPlot(slot)
+		if U.d.mine then return end
+		local x = U.C.plotX[(slot - 1) % 4 + 1]
+		local z = (slot <= 4 and -1 or 1) * (U.C.plotZ - 39)
+		walk(nil, Vector3.new(x, 3, z), Vector3.new(0, -2, 0))
 	end
 end

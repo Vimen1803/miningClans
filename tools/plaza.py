@@ -25,6 +25,8 @@ def group(n):
 def part(n,x,y,z,w,h,d,c,mat=256,r=0,a=0,solid=True,fade=0,kind='Part'):
  o,p=obj(g,kind,n)
  prop(p,'bool','Anchored','true')
+ if g.find('Properties/string').text.startswith(('Mercado_','Portal','Fuente')):
+  for face in ['TopSurface','BottomSurface']:prop(p,'token',face,0)
  prop(p,'bool','CanCollide',str(solid).lower())
  prop(p,'bool','CanQuery',str(solid).lower())
  prop(p,'bool','CanTouch','false')
@@ -105,41 +107,12 @@ for side in [-1,1]:
  crystal(x-side*14,0,-64,'57f2ff',8)
 for i in range(-3,4):
  x=i*22
- h=23+4*(3-abs(i))
+ h=10+2*abs(i)
  part('Afloramiento',x,h/2,-86,26,h,22,'765873',832,0,i*.06)
  part('Hierba',x,h,-86,26.8,2,23,'78c849',1280,0,i*.06)
- crystal(x,h,-83,['FFB645','BB76FF','55e7ed'][i%3],9)
-group('Fuente de cristal')
-for i in range(20):
- a=i*pi/10
- part('Borde',11*cos(a),1.2,54+11*sin(a),1.7,2.4,3.8,'8b83a6',800,0,-a)
- part('Ribete',11*cos(a),2.45,54+11*sin(a),2,.33,3.9,gold,256,0,-a)
- part('Agua',5*cos(a),1.76,54+5*sin(a),10.2,.35,4,'40cde5',256,0,-a,False)
-part('Pedestal',0,3,54,6,6,6,'486088',800,0,.785)
-crystal(0,5,54,'4deeea',11)
-for i,(c,b) in enumerate(zip(['ffbe51','be65ff','ff542d','4ff6ee'],['756675','553386','753532','35356b'])):
- x=-42+28*i;z=-55;group('Portal'+str(i+1))
- part('Vórtice',x,6,z,14,12,1,b,528)
- for band in range(3):
-  for j in range(12):
-   t=j*.36+band*2*pi/3
-   radius=1+j*.41
-   part('Remolino',x+radius*cos(t),6+radius*sin(t),z+.65,.32+radius*.07,radius*.395,.18,c,288 if j%3==0 else 528,t-.2,0,False,.14)
- part('Sello',x,6,z+1,1.3,1.3,.5,'ffebb5',288,.785,0,False)
- for j in range(14):
-  t=j*2*pi/14
-  part('Órbita',x+5.9*cos(t),6+5.9*sin(t),z+.8,.23,1.7,.32,c,288,t,0,False)
- part('Umbral',x,.5,z+3,18,1,10,b,800)
- for j in [-1,1]:
-  part('Pilar',x+8*j,4,z,4,8,6,b,832)
-  for y in [1.5,7]:part('Banda',x+8*j,y,z,4.7,1,6.6,gold,256)
-  crystal(x+9*j,1,z+4,c)
- for j in range(11):
-  a=j*pi/10
-  part('Dovela',x+8*cos(a),8+8*sin(a),z,4,2.52,6,b if j%2==0 else rock,832,a)
-  part('Runas',x+6*cos(a),8+6*sin(a),z+3,.6,1.95,.7,c,288,a)
- part('Clave',x,16,z+3,3,3,2,c,288,.785)
- part('Mine'+str(i+1),x,4,z+6,3,5,3,c,256,solid=False,fade=1)
+ if abs(i)>1:crystal(x,h,-83,['FFB645','BB76FF','55e7ed'][i%3],7)
+from landmarks import landmarks
+landmarks(group, part, obj, prop)
 # All buildings face the central square. Coordinates are local to the counter.
 def localpart(n,x,y,z,w,h,d,c,mat=256,r=0,a=0,solid=True,fade=0):
  return part(n,bx+x*cos(yaw)+z*sin(yaw),y,bz-x*sin(yaw)+z*cos(yaw),w,h,d,c,mat,r,yaw+a,solid,fade)
@@ -157,26 +130,36 @@ def egg(x,y,z,s,c):
   for a in [0,.785]:B('Huevo',x,y+s*(j*.48+.24),z,s*w,s*.5,s*w,'FFDB45' if j==2 else c,256,0,a,False)
  B('Gema',x,y+1.26*s,z+s*1.26,.68*s,.68*s,.21*s,'FFF6C1',288,.785,solid=False)
 for name,bx,bz,c,trim in [
- ('Sell',-29,-14,'F06624','FFB424'),('Shop',29,-14,'0479EE','17DEEF'),
- ('Egg',-52,16,'D53087','FF9CD9'),('Fuse',52,16,'692ADB','BC82FF'),
+ ('Sell',36,17,'265EBB','FFB424'),('Shop',59,7,'099A82','17DEEF'),
+ ('Egg',-36,17,'AF40DA','FF9CD9'),('Fuse',-59,7,'692ADB','BC82FF'),
  ('Party',-49,49,'188E72','59ECAF'),('Map',49,49,'305B9C','58CDFF'),
  ('Rebirth',-25,78,'8E37BA','FF7CCC'),('Gallery',25,78,'B65626','FFE950')]:
  group('Mercado_'+name)
- yaw=atan2(-bx,13-bz)
+ yaw=atan2(-bx,(34 if name in ["Sell","Egg"] else 13)-bz)
  B('Tarima',0,.46,0,23,.64,13,'B06E43',512)
  B('Escalón',0,.32,7,18,.48,2,'D39353',512)
- B('Fondo',0,5.56,-4,20,10,1,'654044',512)
+ if name not in ['Egg','Sell']:B('Fondo',0,5.56,-4,20,10,1,'654044',512)
  for j in [-1,1]:
   B('Columna',j*9.5,6,3,1.23,11,1.35,dark,512)
   for y in [1.3,9.5]:B('Remate',j*9.5,y,3,1.65,1.2,1.65,trim)
-  B('Pared',j*9.5,5,-.9,1.1,10,7,wood,512)
+  if name not in ['Egg','Sell']:B('Pared',j*9.5,5,-.9,1.1,10,7,wood,512)
   B('Lámpara',j*8,7.65,3,1,1.8,1,'fff1ac',288)
   B('Cadena',j*8,9.1,3,.18,2,.18,dark,512)
  B('Mostrador',0,2,3.8,17,3.1,2.9,c)
  for j in range(-4,5):B('Listón',j*1.86,2,5.28,1.76,2.6,.18,wood if j%2 else 'AA6540',512)
  B('Encimera',0,3.6,3.8,18,.52,3.3,'FCBD73',512)
- B('Cornisa',0,10.4,.15,22,1,12,dark,512)
- if name in ['Shop','Sell','Egg']:
+ if name!='Egg':B('Cornisa',0,10.4,.15,22,1,12,dark,512)
+ if name=='Egg':
+  for j in range(16):
+   a=j*pi/8
+   color='BA55E8' if j%2==0 else 'FFF0CA'
+   for k in range(5):
+    r=10.6-k*2.32
+    B('Lona',r*cos(a),10.85+k*.95,r*sin(a),2.65,.53,r*.403+.59,color,256,-.39,-a,False)
+   B('Fleco',11.68*cos(a),9.83,11.68*sin(a),.44,1.02,4.52,color,256,0,-a,False)
+  B('Aguja',0,15.9,0,.4,3,.4,gold)
+  B('Veleta',1.72,16.75,0,3.2,1.56,.29,trim)
+ elif name in ['Shop','Sell']:
   for j in range(-5,6):
    stripe=c if j%2==0 else 'FFF2CF'
    B('Toldo',j*2,11,.25,2,.76,12,stripe)
@@ -184,10 +167,18 @@ for name,bx,bz,c,trim in [
    B('Pestaña',j*2,9.36,6.25,1.43,.57,.45,stripe)
  else:
   for j in range(4):B('Tejado',0,11+j*.95,0,23-j*2.7,1.02,13-j*2,trim if j==0 else c)
- B('Marco',0,12.95,4,17.4,3.94,1,dark,512)
- B('Sign_'+name,0,12.95,4.59,16.7,3.32,.3,c,256,solid=False)
- for side in [-1,1]:
-  B('Tachuela',side*7.7,12.95,4.83,.5,.5,.22,'FFFF9B',288,.785,solid=False)
+ if name in ['Egg','Sell']:
+  B('Marco',0,2,5.51,10.6,2.46,.33,dark,512)
+  B('Sign_'+name,0,2,5.76,10,2,.19,c,256,solid=False)
+  for side in [-1,1]:
+   for y in (6.6,8.7):B('Forja',side*8,y,3,1.63,.32,1.63,dark)
+   for j in (-1,1):B('Arista',side*8+j*.61,7.65,3.6,.15,2,.15,dark)
+   B('Viga',side*9.5,5.6,-3,1,10,1,wood,512)
+ else:
+  B('Marco',0,12.95,4,17.4,3.94,1,dark,512)
+  B('Sign_'+name,0,12.95,4.59,16.7,3.32,.3,c,256,solid=False)
+  for side in [-1,1]:
+   B('Tachuela',side*7.7,12.95,4.83,.5,.5,.22,'FFFF9B',288,.785,solid=False)
  if name=='Shop':
   B('Panel',0,6.5,-3.3,16,7,.6,'1B335D')
   for j,col in enumerate(['F1F6FF','FFCC32','E780FF','39F9FF']):
@@ -202,20 +193,33 @@ for name,bx,bz,c,trim in [
   pick(-1.3,18.75,2,2.42,'53EBFF')
   pick(1.3,18.75,2.2,2.42,'F2BB3D',-1)
  elif name=='Sell':
-  for j in [-1,0,1]:
-   for i in range(3+j):
-    B('Lingote',j*4.5,4.25+.8*i,4,3.4-i*.44,.76,1.76,'FFCA38',256,0,.09*(-1)**i)
-   B('Caja',j*4.7,5.5,-2,4,2,3,wood,512)
-   for k in [-1,0,1]:B('Mineral',j*4.7+k,6.54,-2,1.3,1.36,1.36,['5DDFFF','FF63B8','C187FF'][j+1],256,.64,k)
-  disc('Moneda',0,18,2,4.5,'FF8C13')
-  disc('Cara',0,18,2.4,3.86,'FFE139')
-  B('Estrella',0,18,2.85,3.5,3.5,.4,'FFF7BB',288,.785,solid=False)
+  for j,col in enumerate(['FFBF28','39DFFF','BD68FF','FF454F']):
+   x=(j-1.5)*4.12
+   B('Caja',x,4.18,3.85,3.92,.76,3,wood,512)
+   for side in (-1,1):
+    B('Refuerzo',x+side*1.67,4.18,5.39,.27,.87,.19,trim)
+   for k in range(6):
+    B('Pepita',x+(k%3-1)*1.03,4.94+.34*(k%3==1),3.29+k//3,1.08,1.38,1.07,col,528,.65+k*.08,.5,False)
+  B('Vagoneta',11,2.4,8,6,2.54,4,wood,512)
+  for y in (1.3,3.7):B('Acero',11,y,8,6.35,.37,4.34,'52516D',1088)
+  for side in (-1,1):
+   disc('Rueda',11+side*1.8,1.3,10.3,1.15,dark)
+   disc('Eje',11+side*1.8,1.3,10.6,.55,'B9CFDD')
+  for k in range(7):
+   B('Turquesa',11+(k-3)*.65,4.15+sin(k*2)*.44,8+cos(k),1.25,2.4,1.23,'46DFFF',528,(3-k)*.25,.4,False)
   for j in range(16):
    a=j*pi/8
    B('Zona de venta',5*cos(a),.34,10+5*sin(a),.45,.16,2.06,'FFDF31',288,0,-a,False)
  elif name=='Egg':
-  egg(0,14.7,2,2.2,'FF6BB9')
-  for j,col in enumerate(['8BD5FF','FC70BA','A178FC']):egg((j-1)*5,3.88,3.7,1.18,col)
+  for j in range(3):
+   B('Pedestal',0,2+j*.82,-.28,6-j*.45,1.3,6-j*.45,trim if j==2 else c,288 if j==2 else 256,0,.73)
+  egg(0,4.53,1.3,1.65,'FF94C7')
+  for j,col in enumerate(['8BD5FF','FC70BA','FFB128','A178FC']):egg((j-1.5)*4,3.88,4.2,.72,col)
+  for side in [-1,1]:
+   B('Mástil',side*15,4,2,.38,8,.38,wood,512)
+   B('Cuerda',side*12.5,8.43,2,6,.16,.16,dark,512,-side*.24)
+   for j in range(3):
+    B('Banderín',side*(10.8+j*1.6),7.83-j*.39,2,1.24,2.1,.19,c if j%2 else trim,256,solid=False)
  elif name=='Fuse':
   for j in [-1,1]:
    B('Vasija',j*5,6,3,3.65,4.5,3.65,'B8FFFF',256,0,.785,False,.45)
@@ -247,19 +251,19 @@ for name,bx,bz,c,trim in [
  B(name,0,3,7,2,3,2,c,solid=False,fade=1)
 group('Jardines y paseo')
 for side in [-1,1]:
- for x,z in [(16,-29),(47,-35),(68,0),(68,36),(25,40),(15,68),(88,72)]:
+ for x,z in [(31,-31),(52,-18),(70,13),(68,36),(25,40),(15,68),(88,72)]:
   x*=side
   part('Jardinera',x,.97,z,9,1.65,7,'A47960',512)
   part('Seto',x,2,z,9.4,1.7,7.5,'57BB50',1280)
   for j in range(6):part('Flor',x+rng.uniform(-4,4),3,z+rng.uniform(-3,3),.86,.8,.86,rng.choice(['FFF669','FF6EAE','FFF4DF']),256,.4,j,False)
   lamp(x+side*6,z)
- for x,z in [(35,-38),(65,-17),(69,55),(67,32),(39,75),(85,33)]:tree(side*x,z,19,6)
- for x,z in [(16,36),(39,31),(70,23),(95,23),(14,-40),(38,-30)]:
+ for x,z in [(80,-38),(75,-17),(69,55),(67,32),(39,75),(85,33)]:tree(side*x,z,19,6)
+ for x,z in [(16,48),(42,37),(70,23),(95,23),(28,-39),(38,-30)]:
   x*=side
   part('Banco',x,1.6,z,7,.5,2.5,wood,512)
   part('Respaldo',x,2.65,z+1,7,2,.5,'b3744f',512)
   for j in [-1,1]:part('Pata',x+2.6*j,.8,z,.56,1.6,2,dark,512)
- for j in range(3):crystal(side*(12+j*4),0,29+j*1.5,['60DFFF','EB7BFF','FFA23A'][j],4+j)
+ for j in range(3):crystal(side*(25+j*4),0,54+j*1.5,['60DFFF','EB7BFF','FFA23A'][j],4+j)
 # The eight inhabited galleries are inserted by Sessions behind these frames.
 for side in [-1,1]:
  group('Avenida norte' if side<0 else 'Avenida sur')
@@ -302,4 +306,3 @@ for side in [-1,1]:
   for i in range(9):part('Pasarela',side*185,.35,j*(45+7*i),12,.6,6.9,'D79862',512)
 Path('world').mkdir(exist_ok=True)
 X.ElementTree(root).write('world/Plaza.rbxmx',encoding='utf-8')
-

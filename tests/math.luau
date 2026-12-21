@@ -15,3 +15,8 @@ for _, egg in C.eggs do
 	assert(t == 100)
 end
 print("PASS math, split, eggs")
+
+local mathCore=require("../src/shared/Math")
+local iron=require("../src/shared/Config").picks[2]
+assert(mathCore.pickDps(iron,0,0,false,false,4)==5.5)
+assert(mathCore.pickDps(iron,0,0,true,true,4)==11)

@@ -3,8 +3,8 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
 root=Path(__file__).resolve().parents[1]
-files=[root/name for name in ('MiningClans_Valle.rbxl','README.md','default.project.json','.gitignore')]
-for folder in ('src','world','tests','tools','docs'):
+files=[root/name for name in ('MiningClans_Actual.rbxl','README.md','default.project.json','.gitignore')]
+for folder in ('src','world','tests','tools','docs','assets'):
     files.extend(f for f in (root/folder).rglob('*') if f.is_file() and '__pycache__' not in f.parts)
 path=root/'MiningClans_Entrega.zip'
 with ZipFile(path,'w',ZIP_DEFLATED) as z:

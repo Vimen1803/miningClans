@@ -52,14 +52,19 @@ if game:GetService("RunService"):IsStudio() then
 		assert(A.team(a, "create") == "OK")
 		assert(A.invite(a, "2", "party") == "OK" and A.invite(a, "2", "party") == "Wait")
 		assert(A.reply(b, next(b.pending), "yes") == "OK")
-		assert(A.join(b, a.mine.id) == "Denied")
+		assert(A.join(b, a.mine.id) == "LiftNear")
+		for i = 2, 6 do fake.leave(v[tostring(i)]) end
+		assert(fake.canMine(a.mine,b))
 		assert(A.invite(a, "2", "visit") == "OK" and A.reply(b, next(b.pending), "yes") == "Entered")
 		assert(A.manage(a, a.mine.id, "revoke", "2") == "OK" and b.mine == nil)
 		assert(A.manage(a, a.mine.id, "Public") == "OK" and A.join(b, a.mine.id) == "Denied")
 		for i = 3, 5 do
-			assert(A.join(v[tostring(i)], a.mine.id) == "Entered")
+			local guest = v[tostring(i)]
+			assert(A.join(guest, a.mine.id) == "Denied")
+			assert(A.invite(a, guest.key,"visit") == "OK" and A.reply(guest,next(guest.pending),"yes") == "Entered")
+			assert(not fake.canMine(a.mine,guest))
 		end
-		assert(A.join(v["6"], a.mine.id) == "Full")
+		assert(A.invite(a,"6","visit") == "Denied")
 		fake.quit(a)
 		assert(b.team.lead == "2")
 		a.mine.grace = os.time()
@@ -122,7 +127,7 @@ if game:GetService("RunService"):IsStudio() then
 		local actions = G.actions
 		local player = u.player
 		-- Precondition fixtures only in this test build.
-		assert(actions.lift(u, mine.id, "next") == "Goal" or G.near(u, mine.rooms[1].station, 12) == nil)
+		assert(actions.lift(u, mine.id, "next") == "LiftNear")
 		for i = 1, 4 do
 			local room = mine.rooms[i]
 			G.teleport(u, room.station)
@@ -136,16 +141,20 @@ if game:GetService("RunService"):IsStudio() then
 		G.tickSessions(os.time())
 		local boss = mine.Boss
 		assert(boss)
-		local prev = u.p.tickets
+		local prev, gems = u.p.tickets, u.p.gems
 		G.teleport(u, boss.pos + Vector3.new(0, 1, 5))
-		boss.hp = 9000
+		player.Character:PivotTo(CFrame.lookAt(boss.pos + Vector3.new(0,1,5), boss.pos))
+		assert(boss.part:FindFirstChild("EggShell") and boss.part:FindFirstChild("Core"))
+		boss.hp = math.floor(boss.max * 0.20)
+		G.fracture(boss)
+		assert(boss.stage == 4 and boss.part:FindFirstChild("Fracture"))
 		u.p.pick = 7
 		u.p.picks["7"] = true
 		assert(actions.hit(u, mine.id, boss.id, "777") == "Hit")
 		assert(actions.hit(u, mine.id, boss.id, "778") == "Miss")
 		task.wait(0.5)
 		G.poll(u)
-		assert(u.p.tickets == prev + 1 and u.p.delivery[boss.id] and u.p.daily[3] == 1)
+		assert(u.p.tickets == prev + 3 and u.p.ach.atlas1 and u.p.gems == gems + 10 + C.bossGems and u.p.delivery[boss.id] and u.p.daily[3] == 1)
 		print("MC.PASS boss and single delivery")
 		local runner = { UserId = -234, Name = "QA", Kick = function() end }
 		local z = G.acquire(runner)
@@ -163,11 +172,11 @@ if game:GetService("RunService"):IsStudio() then
 			u.p.unlocked[tostring(i)] = true
 			assert(actions.create(u, tostring(i)) == "Entered")
 			local s = u.mine
-			for j = 1, 3 do
-				assert(G.room(s, j).depth == C.mines[i][3] - (4 - j) * C.mines[i][4])
+			for j = 1, 4 do
+				assert(G.room(s, j).depth == C.mines[i][3] - (5 - j) * C.mines[i][4])
 			end
 			G.close(s)
 		end
-		print("MC.PASS all 13 chambers")
+		print("MC.PASS all 16 chambers")
 	end)
 end

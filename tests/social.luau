@@ -17,3 +17,12 @@ R.award(p, {}, job)
 R.award(p, {}, job)
 assert(p.tickets == 1 and p.daily[3] == 1 and R.load(p.mail) == 150)
 print("PASS access, party, award replay")
+
+for i = 1, 4 do
+	local award = { id="egg"..i, n=500, ore=i.."_1_3", bonus=1, tickets=C.bossTickets*i, gems=C.bossGems*i }
+	local profile = R.new()
+	assert(R.award(profile, {}, award) and R.award(profile, {}, award))
+	assert(profile.tickets==3*i and profile.gems==10*i and profile.daily[3]==1)
+	assert(R.load(profile.ore)+R.load(profile.mail)==500)
+end
+print("PASS mineral egg awards and replay in all mines")

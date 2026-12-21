@@ -173,27 +173,95 @@ return function(U)
 		end
 		return frame
 	end
-	function U.crack(egg, icon)
-		Tween:Create(
-			egg,
-			TweenInfo.new(0.075, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 2, true),
-			{ Rotation = 12 }
-		):Play()
-		task.delay(0.45, function()
-			if not egg.Parent then
-				return
-			end
-			for _, part in egg:GetChildren() do
-				if part:IsA("BasePart") then
-					local side = part.Position.Y > 0 and 1 or -1
-					Tween:Create(
-						part,
-						TweenInfo.new(0.36),
-						{ CFrame = part.CFrame + V(0.5 * side, side * 2, 0), Transparency = 1 }
-					):Play()
+	-- Choreograph only the reward already granted by the server.
+	function U.revealPet(panel, icon, petData, fusion, complete)
+		local size = UDim2.fromOffset
+		local at = UDim2.fromScale
+		local function after(t, action)
+			task.delay(t, function()
+				if panel:IsDescendantOf(U.gui) and icon.Parent and U.page == "Reveal" then action() end
+			end)
+		end
+		local function chime(speed)
+			if d.settings.volume == 0 then return end
+			local sound = Instance.new("Sound", game.SoundService)
+			sound.SoundId = U.C.sound
+			sound.PlaybackSpeed = speed
+			sound.Volume = d.settings.volume * 0.13
+			sound:Play()
+			Debris:AddItem(sound, 1.6)
+		end
+		icon.ImageTransparency = 1
+		icon.Size = size(24, 24)
+		icon.Rotation = -16
+		icon.ZIndex = 3
+		if fusion then
+			for i = 1, 3 do
+				local source = U.preview(panel, {e=petData.e, s=petData.s, v=petData.v-1}, 98)
+				local phase = (i - 1) * math.pi * 2 / 3 - math.pi / 2
+				local function orbit(angle, radius)
+					return at(0.5 + 133 * radius * math.cos(angle) / U.width, 0.5 + 0.27 * radius * math.sin(angle))
 				end
+				source.Position = orbit(phase, 1)
+				for step = 1, 12 do
+					after(0.07 * (step-1), function()
+						local t = step / 12
+						local diameter = 98 - 72 * t ^ 4
+						U.motion(source, 0.078, {
+							Position=orbit(phase + 5.2 * t, 1 - t ^ 3),
+							Size=size(diameter, diameter), Rotation=20*math.sin(phase + t*7),
+						}, Enum.EasingStyle.Linear)
+					end)
+				end
+				after(0.84, function() source:Destroy() end)
 			end
-			Tween:Create(icon, TweenInfo.new(0.4), { ImageTransparency = 0 }):Play()
+			for i = 1, 3 do after(0.24*(i-1), function() chime(0.8+i*0.29) end) end
+		else
+			local egg = U.preview(panel, {egg=petData.e}, 153)
+			egg.Position = at(0.5, 0.65)
+			U.motion(egg, 0.26, {Position=at(0.5, 0.47)}, Enum.EasingStyle.Back)
+			for i, angle in {-14, 17, -23, 24, 0} do
+				after(0.21 + 0.1 * (i-1), function()
+					U.motion(egg, 0.096, {Rotation=angle, Size=size(149+i*6, 149+i*6)})
+					if i%2 == 1 then chime(0.86+i*0.14) end
+				end)
+			end
+			after(0.72, function()
+				for _, piece in egg:GetChildren() do
+					if piece:IsA("BasePart") then
+						local dir = piece.Position.Y > 0 and 1 or -1
+						local drift = V(dir*1.35 + piece.Position.X, dir*2.7, 0)
+						U.motion(piece, 0.38, {CFrame=(piece.CFrame + drift)*CFrame.Angles(0,0,dir*0.83), Transparency=1})
+					end
+				end
+			end)
+			after(1.15, function() egg:Destroy() end)
+		end
+		after(0.84, function()
+			chime(2)
+			local ring = U.box(panel, "Frame", 32, 32, 0, 0, "FFFFFF")
+			ring.BackgroundTransparency = 1
+			ring.AnchorPoint = Vector2.new(0.5, 0.5)
+			ring.Position = at(0.5, 0.5)
+			ring.UICorner.CornerRadius = UDim.new(1,0)
+			ring.Edge.Color = rgb(fusion and "FE89FF" or "FFE640")
+			ring.Edge.Thickness = 7
+			U.motion(ring, 0.48, {Size=size(205,205)})
+			U.motion(ring.Edge, 0.48, {Transparency=1})
+			for i=1,16 do
+				local a = i * math.pi / 8
+				local spark = U.label(panel, 27, 27, 0, 0, i%2==0 and "★" or "✦", 25,
+					({"FFF378", "FF87DD", "71F9FF", "FFFFFF"})[i%4+1])
+				spark.AnchorPoint = Vector2.new(0.5,0.5)
+				spark.Position = at(0.5,0.5)
+				U.motion(spark, 0.59, {Position=at(0.5 + (123 + i%3*15)*math.cos(a)/U.width, 0.5 + 0.43*math.sin(a)), Rotation=i%2==0 and 84 or -84})
+				after(0.62, function() spark:Destroy() end)
+			end
+			U.motion(icon, 0.44, {ImageTransparency=0, Size=size(184,184), Rotation=0}, Enum.EasingStyle.Back)
+			complete()
+		end)
+		after(1.32, function()
+			U.motion(icon, 0.5, {Position=at(0.5,0.46)}, Enum.EasingStyle.Sine)
 		end)
 	end
 	local folder = Instance.new("Folder", workspace)
@@ -206,7 +274,24 @@ return function(U)
 		table.clear(models)
 		for _, p in d.pets do
 			if p.equipped then
-				table.insert(models, pet(p, folder, U.C))
+				local model = pet(p, folder, U.C)
+				if d.pass.PetCrown and d.settings.PetCrown then
+					piece(model, cf(0, 1.65, 0), V(1.2, 0.22, 0.82), "FFC332")
+					for j = -1, 1 do
+						piece(model, cf(j * 0.46, 1.85, 0) * CFrame.Angles(0, 0, -j * 0.24), V(0.23, 0.43, 0.6), "FFE960", true)
+					end
+					piece(model, cf(0, 1.78, -0.44), V(0.22, 0.22, 0.12), "FC3978", true)
+				end
+				if d.pass.PetWings and d.settings.PetWings then
+					for _, side in {-1, 1} do
+						for j = 0, 2 do
+							piece(model, cf(side * (1.38 - j * 0.14), 0.55 - j * 0.33, 0.52)
+								* CFrame.Angles(0, 0, side * (0.72 - j * 0.18)), V(1.38 - j * 0.18, 0.26, 0.22),
+								({"C7FEFF", "4DDCFF", "679BFF"})[j + 1], true)
+						end
+					end
+				end
+				table.insert(models, model)
 			end
 		end
 		pick = Instance.new("Model", folder)
@@ -296,7 +381,7 @@ return function(U)
 		end
 	end
 	local lastSound = 0
-	function U.impact(pos, damage, left, crit, isPet, key, face, ore, maxHP)
+	function U.impact(pos, damage, left, crit, isPet, key, face, ore, maxHP, boss)
 		if not d.settings then
 			return
 		end
@@ -309,7 +394,24 @@ return function(U)
 		if d.settings.reduce then
 			return
 		end
-		pos += (face or Vector3.zAxis) * 2
+		if boss and left == 0 then
+			for i = 1, 30 do
+				local angle = i * 2.4
+				local out = V(math.sin(angle), 0, math.cos(angle))
+				local shard = piece(workspace, cf(pos + out*3), V(0.39, 0.92, 0.52),
+					i%3 == 0 and "FFE450" or U.C.mines[d.mine and d.mine.kind or 1][7], i%4==0)
+				local top = pos + out*(5+i%4) + V(0, i%6+1, 0)
+				U.motion(shard, 0.32, {Position=top, Orientation=V(45, i*20, 95)})
+				task.delay(0.32, function()
+					if shard.Parent then
+						Tween:Create(shard, TweenInfo.new(0.58, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+							{Position=top + out*2 - V(0,10,0), Transparency=1, Orientation=V(270,60,205)}):Play()
+					end
+				end)
+				Debris:AddItem(shard,1)
+			end
+		end
+		pos += (face or Vector3.zAxis) * (boss and 4 or 2)
 		if ore and maxHP then
 			local tangent = V(face.Z, 0, -face.X)
 			for i = 1, (left == 0 and 11 or 2 + math.floor((1 - left / maxHP) * 3)) do
@@ -380,7 +482,102 @@ return function(U)
 			joint.Transform = joint.C0.Rotation:Inverse() * rotation * joint.C0.Rotation
 		end
 	end)
+	-- Set dressing only exists for the current chamber. It cannot intercept strikes.
+	local scene, lastCenter
+	local function cavern(center,kind)
+		if scene then scene:Destroy() scene=nil end
+		lastCenter = center
+		if not center then return end
+		scene=Instance.new("Model")
+		scene.Name="Galería"
+		local tint=({"C66BFF","AB5CFF","FF6935","54E8FF"})[kind]
+		local rng=Random.new(kind*195)
+		local turn=CFrame.Angles
+		local function block(x,y,z,w,h,depth,c,roll,yaw,glow)
+			local part=piece(scene,cf(center+V(x,y,z))*turn(0,yaw or 0,roll or 0),V(w,h,depth),c,glow)
+			part.TopSurface=Enum.SurfaceType.Smooth
+			part.BottomSurface=Enum.SurfaceType.Smooth
+			return part
+		end
+		local function light(p,c,range)
+			local l=Instance.new("PointLight")
+			l.Color=rgb(c)
+			l.Range=range
+			l.Brightness=1.65
+			l.Parent=p
+		end
+		local function crystals(x,y,z,h,color)
+			for i=-1,1 do
+				local n=h*(1-math.abs(i)*.36)
+				local base=cf(center+V(x+i*h*.23,y,z+math.abs(i)*.5))*turn(0,.35,-i*.38)
+				local gem=piece(scene,base*cf(0,n*.39,0),V(n*.34,n*.78,n*.34),color)
+				gem.Material=Enum.Material.Ice
+				local tip=piece(scene,base*cf(0,n*.78,0)*turn(0,0,.785),V(n*.24,n*.24,n*.29),color,true)
+				tip.Transparency=.29
+				piece(scene,base*cf(-.13*n,.47*n,.18*n),V(.08,.51*n,.06),"FFE4FF",true)
+				if i==0 and h>4 then light(gem,color,11) end
+			end
+		end
+		for _,side in {-1,1} do
+			for i=-3,3 do
+				local h=rng:NextNumber(2.4,5)
+				local x=side*rng:NextNumber(12,15)
+				local z=i*5
+				block(x,8.4+h/2,z,7,h,6.3,"55466E",.08*i,.15*i).Material=Enum.Material.Slate
+				block(x+side*5,17,z,9,14,7,"40365B",.1*i,-.12*i).Material=Enum.Material.Basalt
+				if i%2==0 then crystals(x-side*2,h+8,z,5.3,tint) end
+			end
+			for _,z in {-17.5,17.5} do
+				block(side*9.8,12.7,z,6,1.1,1.35,"9B593C",side*-.78).Material=Enum.Material.Wood
+				for _,y in {3,3.55,10.4,13.8} do block(side*12,y,z,1.45,.34,1.52,"DA985E") end
+				local x=side*7
+				block(x,13.4,z,.15,3,.15,"391D39")
+				for _,y in {10.5,12.2} do block(x,y,z,1.84,.3,1.63,"41263A") end
+				for _,i in {-1,1} do block(x+i*.67,11.3,z+.67,.18,1.68,.18,"4E2D27") end
+				light(block(x,11.35,z,1.31,1.55,1.28,"FFE295",0,0,true),"FF9B39",17)
+			end
+			for i=1,3 do
+				block(side*(12+i*4),4+i,-25,7,9+i*3,8,"514367",side*.2,i*.2).Material=Enum.Material.Slate
+			end
+			crystals(side*14,11,-22,6,tint)
+		end
+		-- Timber suspension bridge and ropes above the boss.
+		for i=-10,10 do
+			local x=i*1.52
+			local y=15.8+i*i*.029
+			block(x,y,-22,1.43,.37,4.3,"A96847",i*.037).Material=Enum.Material.Wood
+			for _,s in {-1,1} do
+				block(x,y+2,-22+s*2,1.72,.19,.19,"F2AC64",i*.037)
+				if i%3==0 then block(x,y+1,-22+s*2,.24,2.7,.24,"BC7442") end
+			end
+		end
+		local water=kind==3 and "FF751D" or "29CAFF"
+		block(13,.13,-23,14,.18,8,water,0,0,true).Transparency=.29
+		for i=-3,3 do
+			local x=9+i*.8
+			local z=-25+.35*math.sin(i)
+			block(x,9,z,.89,18,1,water,0,0,i%3==0).Transparency=.24
+			block(x,1+rng:NextNumber(2,13),z+.53,.18,4,.13,kind==3 and "FFEB74" or "A5FAFF",0,0,true)
+			block(x,.46,z+1,1.6,.64,2,kind==3 and "FFB336" or "C1FDFF",.2*i,.5*i,true)
+		end
+		light(block(9,17,-26,7,1,2,water,0,0,true),water,17)
+		for i=0,6 do
+			local a=i*.225
+			for _,r in {6,9} do block(-7.5+r*math.cos(a),.24,-10-r*math.sin(a),.31,.32,2.24,"BBA8AA",0,a) end
+		end
+		block(-6,1.97,-17.35,4.3,1.94,3,"985637").Material=Enum.Material.Wood
+		for _,y in {1.13,2.94} do block(-6,y,-17.35,4.65,.29,3.3,"776C84") end
+		for _,x in {-7.4,-4.6} do
+			local wheel=block(x,.84,-15.86,.51,1.54,1.54,"393046",0,1.57)
+			wheel.Shape=Enum.PartType.Cylinder
+			block(x,.84,-15.5,.51,.51,.18,"DFA660",.785)
+		end
+		crystals(-6,2.73,-17.35,2.6,tint)
+		scene.Parent=workspace
+	end
 	Run.RenderStepped:Connect(function(dt)
+		local center = d.mine and d.mine.center or nil
+		if center ~= lastCenter then cavern(center,d.mine and d.mine.kind) end
 		local char = me.Character
 		local root = char and char.PrimaryPart
 		if not root or not pick then

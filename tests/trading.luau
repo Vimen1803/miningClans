@@ -40,3 +40,36 @@ for crash = 0, 5 do
 	assert(not next(a.reservations) and not next(b.reservations))
 end
 print("PASS six trade recovery points")
+
+local C = require("../src/shared/Config")
+local function wallet()
+	local p=R.new()
+	p.coins,p.paidCoins,p.tickets,p.paidTickets,p.gems,p.credits.Speed=100,80,12,10,20,3
+	p.picks["2"],p.bags["2"],p.cosmetics.amber,p.ore.rose=true,true,true,6
+	R.pet(p,"lumi",5,2,1,1)
+	p.pets.lumi.origin="purchased"
+	p.pets.lumi.bound=true
+	return p
+end
+for _,k in {"pick.2","bag.2","style.amber","pet.lumi","ore.rose.5","gems.10","coins.70","tickets.5","speed.1"} do
+	for _,state in {"Committed","Cancelled"} do
+		local a,b=wallet(),R.new()
+		local offer=X.describe(a,k,C)
+		assert(offer and X.fits(b,offer,{kind="other"},C,R,50),k)
+		assert(X.reserve(a,offer,"tx") and not X.reserve(a,offer,"tx"))
+		b.reservations.tx={kind="coins",amount=0,paid=0}
+		local row={id="tx",state=state,incoming={A=b.reservations.tx,B=offer}}
+		for _=1,2 do assert(X.apply(a,row,"A") and X.apply(b,row,"B")) end
+		assert(X.describe(state=="Committed" and b or a,k,C))
+		assert(a.paidCoins+b.paidCoins==80 and a.paidTickets+b.paidTickets==10)
+		R.migrate(a)
+		R.migrate(b)
+	end
+end
+local v=wallet()
+v.pets.lumi.locked=true
+v.pick=2
+for _,k in {"coins.0","coins.-1","gems.1.2","tickets.500","pick.1","bag.1","pick.2","pet.lumi","ore.rose.7","style.trail","VIP.1"} do
+	assert(not X.describe(v,k,C),k)
+end
+print("PASS nine asset types, rollback, replay, ownership and limits")

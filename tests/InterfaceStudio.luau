@@ -8,7 +8,7 @@ U.request = function(req)
 	assert(type(req.op) == "string" and req.id)
 	U.requested = req.op
 end
-U.walkToLift = function()
+U.walkToPlot = function()
 	U.walked = true
 end
 U.walkToSale = function()
@@ -35,7 +35,6 @@ d.mine = {
 	bossHP = 72000,
 	contribution = 13000,
 	timer = 620,
-	pulseAt = 0,
 	factor = 1,
 }
 d.people[friend] = { name = "Miner" }
@@ -47,6 +46,9 @@ d.quote = 108
 d.petRate = 30
 d.credits.Speed = 1
 d.pass.VIP = true
+d.pass.PetCrown = true
+d.pass.PetWings = true
+d.pass.AutoBest = true
 d.cosmetics.trail = true
 d.team = { lead = meKey, order = { meKey, friend } }
 d.daily[1] = d.dailyGoals[1]
@@ -89,6 +91,13 @@ for _, size in { Vector2.new(1280, 660), Vector2.new(390, 786), Vector2.new(805,
 	U.hud()
 	inspect(U.hudRoot)
 	inspect(me.PlayerGui.Wallet)
+	for _,b in me.PlayerGui.Wallet:GetDescendants() do
+		if b:IsA("GuiButton") and U.buttons[b] and table.find({"coin","gem","ticket"},b.Name) then
+			U.buttons[b]()
+			assert(U.page=="Premium" and U.currency==({coin="coins",gem="gems",ticket="tickets"})[b.Name])
+			U.open(nil)
+		end
+	end
 	for page in U.pages do
 		U.egg = 1
 		U.kind = 1
@@ -97,12 +106,104 @@ for _, size in { Vector2.new(1280, 660), Vector2.new(390, 786), Vector2.new(805,
 		U.tab = "pick"
 		U.open(page)
 		task.wait()
-		inspect(U.root.Modal.Window.Content)
+		local window=U.root.Modal.Window
+		local content = window.Content
+		assert(content:IsA("ScrollingFrame") and not window:FindFirstChild("Navigation"), page)
+		assert(window.Back.Visible and window.Close.Visible and window:FindFirstChild("Income",true), page)
+		if page == "Party" or page == "Settings" or page == "Confirm" then
+			assert(window.Size.X.Offset<=590 and window.Size.Y.Offset<=476, page)
+		else
+			assert(window.Size.X.Offset>=U.w-20 and window.Size.Y.Offset>=U.h-30, page)
+		end
+		if page == "Shop" or page == "Premium" or page == "Map" or page == "Inventory" or page == "Pets" then
+			assert(math.abs(window.AbsolutePosition.Y-window.Parent.AbsolutePosition.Y)<2,page)
+			local relative = window.Back.AbsolutePosition-window.AbsolutePosition
+			assert(relative.Y >= game.GuiService.TopbarInset.Height - 1 or relative.X >= game.GuiService.TopbarInset.Min.X - 1,
+				page .. " controls " .. tostring(relative) .. " " .. tostring(game.GuiService.TopbarInset))
+		end
+		assert(content.AbsolutePosition.Y+content.AbsoluteSize.Y<=window.AbsolutePosition.Y+window.AbsoluteSize.Y+2,page)
+		assert(content.AbsoluteSize.Y > 0 and content.AbsoluteCanvasSize.Y + 3 >= content.UIListLayout.AbsoluteContentSize.Y,page)
+		if page == "Pets" then assert(not window:FindFirstChildWhichIsA("TextBox",true)) end
+		if page == "Goals" or page == "Weekly" then
+			for _,item in window:GetDescendants() do
+				if item:IsA("TextLabel") then assert(not item.Text:find("Racha diaria")) end
+			end
+		end
+		if page == "Shop" or page == "Pets" or page == "Premium" or page == "Fuse" then
+			assert(window.Pinned.Size.Y.Offset > 0 and window.Pinned.Position.Y.Offset >= 66, page)
+			for _,line in content:GetDescendants() do
+				if line:IsA("UIGridLayout") then assert(line.FillDirectionMaxCells <= 4 and line.CellSize.Y.Offset >= 170) end
+			end
+		end
+		inspect(window.Pinned)
+		inspect(content)
 		rendered += 1
 	end
+	for i=1,4 do U.tradeTab=i U.open("Trade") inspect(U.root.Modal.Window.Content) end
+	local win = U.root.Modal.Window
+	for _,key in {"coins","gems","tickets"} do
+		U.open(nil)
+		U.currency=key
+		U.open("Premium")
+		task.wait()
+		local list = win.Content
+		for _,name in {"coins","gems","tickets","pets","passes"} do
+			assert(list:FindFirstChild("Section_"..name),name)
+		end
+		assert(list["Section_"..key].LayoutOrder==2,key)
+		assert(list.AbsoluteCanvasSize.Y>list.AbsoluteSize.Y)
+		list.CanvasPosition=Vector2.new(0,120)
+		U.render(true)
+		task.wait()
+		assert(math.abs(list.CanvasPosition.Y-120)<2, "Scroll reset "..tostring(list.CanvasPosition))
+		inspect(list)
+	end
+	U.open(nil)
+	U.tab="pick"
+	U.open("Shop")
+	U.tab="bag"
+	U.open("Shop")
+	U.open("Premium")
+	U.buttons[win.Back]()
+	assert(U.page=="Shop" and U.tab=="bag")
+	U.buttons[win.Back]()
+	assert(U.page=="Shop" and U.tab=="pick")
+	U.buttons[win.Back]()
+	assert(not U.page)
+	U.open("Menu")
+	U.open("Settings")
+	U.buttons[win.Close]()
+	assert(not U.page)
+	U.open("Calendar")
+	U.goBack()
+	assert(not U.page)
 	U.open(nil)
 	print("MC.UI PASS layout and callbacks", size, rendered, pressed)
 end
+U.testSize(Vector2.new(1280,660))
+for i=1,46 do d.pets["extra"..i]={e=1,s=2,v=1,date=i} end
+U.selected={}
+U.open("Pets")
+U.open("Fuse")
+task.wait()
+local scroll=U.root.Modal.Window.Content
+local pinned=U.root.Modal.Window.Pinned
+local y=pinned.AbsolutePosition.Y
+scroll.CanvasPosition=Vector2.new(0,scroll.AbsoluteCanvasSize.Y)
+task.wait()
+assert(scroll.CanvasPosition.Y>1000 and pinned.AbsolutePosition.Y==y)
+local last
+for _,b in scroll:GetDescendants() do
+	if b:IsA("GuiButton") and U.buttons[b] and (not last or b.AbsolutePosition.Y>last.AbsolutePosition.Y) then last=b end
+end
+assert(last and last.AbsolutePosition.Y+last.AbsoluteSize.Y<=scroll.AbsolutePosition.Y+scroll.AbsoluteSize.Y+1)
+U.buttons[last]()
+task.wait()
+assert(#U.selected==1 and scroll.CanvasPosition.Y>1000)
+U.goBack()
+assert(U.page=="Pets")
+for i=1,46 do d.pets["extra"..i]=nil end
+print("MC.UI PASS 50 pets, scroll to last row, select, back")
 U.testSize(Vector2.new(390, 786))
 U.open(nil)
 d.mine.boss = nil
@@ -110,6 +211,7 @@ d.invites = {}
 U.hud()
 for _, pair in
 	{
+		{ "login", "Denied" },
 		{ "buy", "Funds" },
 		{ "hatch", "Tickets" },
 		{ "pet", "Full" },
@@ -123,8 +225,8 @@ do
 	U.confirm("Test", pair[1], "pick", 2)
 	U.waiting = { op = pair[1], id = "mock" }
 	U.answer("mock", pair[2], 500)
-	if pair[2] == "Funds" then
-		assert(U.page == "Coins")
+	if pair[2] == "Funds" or pair[2] == "Tickets" then
+		assert(U.page == "Premium")
 	end
 	assert(not U.waiting)
 	U.open(nil)
@@ -136,7 +238,11 @@ inspect(U.root.Modal.Window.Content)
 assert(U.requested == "lift")
 U.open(nil)
 d.mine = nil
+d.plots = {["1"] = {name="Miner",kind=2,count=2}}
 U.hud()
+U.open("Explore")
+inspect(U.root.Modal.Window.Content)
+assert(U.walked)
 U.open("Sell")
 inspect(U.root.Modal.Window.Content)
 d.trade.review = d.now + 5
@@ -153,5 +259,23 @@ U.tab = "bag"
 U.open("Shop")
 inspect(U.root.Modal.Window.Content)
 print("MC.UI PASS error states, sell, review, invite, bags", pressed)
+d.settings.reduce = false
+for _, kind in {"Hatched","Fused"} do
+	U.pet = "lumi"
+	U.reveal = kind
+	U.fused = kind == "Fused"
+	d.pets.lumi.v = U.fused and 2 or 1
+	U.open("Reveal")
+	task.wait(1.95)
+	local reward = U.root.Modal.Window.Content:FindFirstChildWhichIsA("ViewportFrame", true)
+	assert(reward and reward.ImageTransparency == 0 and reward.Size.X.Offset == 184)
+	print("MC.UI PASS animated reward",kind)
+end
+U.reveal = "Fused"
+U.open("Reveal")
+task.wait(0.13)
+U.open(nil)
+task.wait(1)
+print("MC.UI PASS close during fusion")
 U.testSize(nil)
 U.open("Goals")

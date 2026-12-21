@@ -43,9 +43,9 @@ return function(C, M)
 			talents = { 0, 0, 0 },
 			settings = {
 				invite = true,
+				PetCrown = true, PetWings = true, AutoBest = true,
 				volume = 2,
 				reduce = false,
-				guide = true,
 
 				display = false,
 				skin = false,
@@ -53,6 +53,7 @@ return function(C, M)
 				lang = "es",
 			},
 			day = -1,
+			login = { last = -1, streak = 0, vipDay = -1 },
 			week = -1,
 			weekly = { 0, 0, 0 },
 			weekClaims = {},
@@ -89,6 +90,9 @@ return function(C, M)
 		fill(p, R.new())
 		p.version = 2
 		p.settings.auto = nil
+		p.settings.guide = nil
+		assert(M.valid(p.login.streak, #C.calendar))
+		assert(M.valid(p.login.last + 1, 10000000) and M.valid(p.login.vipDay + 1, 10000000))
 		for _, k in { "coins", "tickets", "gems", "reb", "credit", "mailCredit", "blocks", "speedUntil" } do
 			assert(M.valid(p[k], C.maxBalance), k)
 		end
@@ -133,6 +137,32 @@ return function(C, M)
 			p.daily = { 0, 0, 0 }
 			p.claims = {}
 		end
+	end
+	function R.loginState(p)
+		local log = p.login
+		local claimed = log.last == p.day and log.streak > 0
+		local index = if claimed then log.streak elseif log.last == p.day-1 then log.streak % #C.calendar + 1 else 1
+		return { day=p.day, index=index, claimed=claimed, bonus=log.vipDay == p.day }
+	end
+	function R.claimLogin(p, vip, lane, expectedDay)
+		local state = R.loginState(p)
+		if expectedDay ~= tostring(state.day) or state.day < 0 then return "Expired" end
+		if lane == "vip" then
+			if not vip or not state.claimed or state.bonus then return "Denied" end
+		elseif lane ~= "free" or state.claimed then
+			return "Denied"
+		end
+		local item = C.calendar[state.index][lane == "vip" and 2 or 1]
+		local currency, amount = item[1], item[2]
+		if p[currency] + amount > C.maxBalance then return "Limit" end
+		p[currency] += amount
+		if lane == "vip" then
+			p.login.vipDay = state.day
+		else
+			p.login.last = state.day
+			p.login.streak = state.index
+		end
+		return "OK"
 	end
 	function R.once(p, id, result)
 		if not p.ops[id] then
@@ -258,11 +288,14 @@ return function(C, M)
 		if p.delivery[job.id] then
 			return true
 		end
+		-- Old queued mail may predate the gem bonus.
+		if p.tickets + job.tickets > C.maxBalance or p.gems + (job.gems or 0) > C.maxBalance then return false end
 		if not R.add(p, pass, job.ore, job.n, job.bonus) then
 			return false
 		end
 		p.delivery[job.id] = true
 		p.tickets += job.tickets
+		p.gems += job.gems or 0
 		p.daily[3] += 1
 		return true
 	end
@@ -286,7 +319,9 @@ return function(C, M)
 		end
 		local elapsed = math.min(10, now - clock.last)
 		clock.last = now
-		local amount = math.min(C.maxBalance - p.coins, elapsed * R.petRate(p,vip))
+		clock.carry=(clock.carry or 0)+elapsed*R.petRate(p,vip)
+        local amount=math.min(C.maxBalance-p.coins,math.floor(clock.carry/60))
+        clock.carry%=60
 		p.coins += amount
 		return amount
 	end
@@ -303,6 +338,7 @@ return function(C, M)
 			return "Denied"
 		end
 		if p.tickets < egg[1] then
+            if #egg > 2 and not allowPaidRandom then return "EarnedOnly" end
             return "Tickets",egg[1]
         end
         local paid = if #egg == 2 then math.min(p.paidTickets,egg[1]) else math.max(0,egg[1]-(p.tickets-p.paidTickets))
@@ -354,7 +390,10 @@ return function(C, M)
 			end
 		end
 		table.sort(keys, function(a, b)
-			local x, y = R.power(p.pets[a]), R.power(p.pets[b])
+			local function rate(pet)
+				return M.petRate(C.eggs[pet.e][pet.s][3], pet.v, false)
+			end
+			local x, y = rate(p.pets[a]), rate(p.pets[b])
 			return if x == y then a < b else x > y
 		end)
 		return keys
@@ -386,7 +425,17 @@ return function(C, M)
 		p.bags = { ["1"] = true }
 		return "OK"
 	end
-	function R.receipt(p, product, id)
+	function R.claimPet(p, product, petId, now)
+		local pet = C.directPets[product]
+		if not pet or (p.credits[product] or 0) <= 0 or p.pets[petId] then return "Denied" end
+		if R.count(p.pets) >= 50 then return "Full" end
+		R.pet(p, petId, pet[1], pet[2], 1, now)
+		p.pets[petId].origin = "purchased"
+		p.pets[petId].bound = true -- retains paid provenance through fusion
+		p.credits[product] -= 1
+		return "Hatched", petId
+	end
+	function R.receipt(p, product, id, petId)
 		if type(id) ~= "string" or #id < 1 or #id > 160 then
 			return false
 		end
@@ -394,7 +443,10 @@ return function(C, M)
 			return p.receipts[id] == product
 		end
 		local amount = C.coinPacks[product]
-		if amount then
+		if C.directPets[product] then
+			p.credits[product] = (p.credits[product] or 0) + 1
+			if petId then R.claimPet(p, product, petId, os.time()) end
+		elseif amount then
 			if p.coins + amount > C.maxBalance then
 				return false
 			end
