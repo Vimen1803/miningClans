@@ -26,9 +26,15 @@ En la muestra inicial, Stats informó 2.404,2 MB al inicio, 2.492,0 MB con ocho 
 
 En el recorrido acelerado de un cliente, la primera venta llegó a los 14 s desde la conexión. El servidor de prueba movió al personaje junto al puesto. El simulador de balance de 80 recorridos estimó 20 s hasta la primera venta, 307 s hasta Hierro y 4.168 s hasta poder comprar Amatista. Supone 14 s por ida a venta, 0,6 s de transición por nodo, uso de mascotas básicas y daño medio continuo. No mide destreza ni tiempos reales de personas. El ritmo de la segunda mina requiere pruebas de juego.
 
-## Pendiente antes de abrir al público
+## Lanzamiento público
+
+Se compararon los scripts compartidos con el commit 72240c3. Studio confirmó la publicación y Roblox confirmó acceso público. La ficha mostró el botón Jugar habilitado. El PC de ensayo pidió descargar Roblox Player, por lo que quedó pendiente la conexión al servidor público. No se realizaron compras ni se gastaron Robux.
+
+MarketplaceService informó de los 16 productos y 8 pases en venta con los precios de la guía de operación. Pasaron los ensayos de recibos e intercambios simulados. Se revisó la tienda en el emulador de Studio con iPhone 13 en horizontal y vertical e iPad Air de quinta generación.
+
+## Validaciones pendientes
 
 - Cronometrar recorridos completos sin atajos hasta las cuatro minas y cada jefe, con y sin mascotas. Revisar la frecuencia de venta y la dificultad de jefe con equipo del tramo.
-- Probar táctil en un teléfono real, mando físico y emulador de dispositivos. Medir FPS, uso de memoria, red sostenida, chat restringido y navegación de foco. La [maqueta](HUD.html) sirve para revisar distribución, no acredita funcionamiento en móvil.
+- Probar táctil en un teléfono real, mando físico y otros tamaños de pantalla. Medir FPS, uso de memoria, red sostenida, chat restringido y navegación de foco. La [maqueta](HUD.html) sirve para revisar distribución, no acredita funcionamiento en móvil.
 - Probar amigos reales, cambio de permisos durante consulta, muerte, reentrada del dueño en 60 s y cierre a cinco minutos. Repetir con cuatro clientes cooperando y máxima población por servidor.
 - Forzar cortes de almacenamiento, vencimiento de bloqueo y cierre durante guardado en una experiencia de prueba separada. Repetir recibos y entregas de jefe después de reiniciar un servidor. Verificar los extractos persistentes. Continuar con pases, cancelación oficial, políticas y permisos de cuenta según OPERACION.

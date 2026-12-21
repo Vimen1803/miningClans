@@ -1,5 +1,7 @@
 # Mining Clans & Pets
 
+[Jugar a Mining Clans Simulator en Roblox](https://www.roblox.com/games/98129017778200/). En el lanzamiento, la ficha pública indica madurez mínima y edades 16+. La disponibilidad depende de la cuenta y la región.
+
 Abre **MiningClans_Actual.rbxl** en Roblox Studio y pulsa **F5** en modo **Probar**. El mapa se puede editar en Workspace → Plaza. En este PC está instalado el complemento de guardado local. En una prueba individual, **Guardado local** indica que el último cambio se escribió en el perfil del equipo. Usa solo una partida individual por cuenta a la vez. Antes de detener, espera ese estado o usa **Ajustes → Guardar ahora**. Si aparece **Studio · temporal**, el progreso de esa sesión no persistirá. Consulta [operación](docs/OPERACION.md) para otros equipos.
 
 ## Plaza compartida

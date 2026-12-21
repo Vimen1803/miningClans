@@ -2,6 +2,8 @@
 
 ## Estado de entrega
 
+El [juego público](https://www.roblox.com/games/98129017778200/) se publicó desde el proyecto compartido en Studio. Creator Hub confirmó el lanzamiento y la recepción del cuestionario de clasificación. Open Cloud devolvió PUBLIC. La ficha de lanzamiento indica madurez mínima y edades 16+. La ampliación de audiencia depende de los [requisitos de Roblox](https://create.roblox.com/docs/production/publishing/publish-games-and-places).
+
 El lugar compartido es 98129017778200 y su universo es 10791487270. Usa las ofertas de este universo solo en él. Los ensayos locales de Studio mantienen los pagos desactivados.
 
 ## Guardado individual en Studio
@@ -15,7 +17,7 @@ El perfil normal se guarda con la clave MiningClansV1Play seguida del identifica
 1. Desde **MiningClans_Actual.rbxl**, usa Archivo → Publicar en Roblox como y crea una experiencia privada de ensayo separada. Revisa el propietario y evita sobrescribir otro lugar. Mantén un solo lugar y empieza las pruebas con ocho jugadores como máximo. Ocho es el número de minas, no un límite automático de población.
 2. Para ensayar persistencia en Studio, solo en una copia de ese entorno, habilita el acceso de Studio a servicios de API en Seguridad y cambia useTestStore a true en Profiles. Vuelve a compilar la copia. Studio usa el prefijo TEST_ y los servidores publicados usan LIVE_ dentro de cada universo. No habilites Studio contra datos de usuarios reales. Consulta [Data stores](https://create.roblox.com/docs/cloud-services/data-stores).
 3. Repite el recorrido dos veces, verifica que se conservan equipo, fichas, inventario, récords y misiones, que no se conserva la geometría y que una segunda carga activa rechaza el acceso. Revisa la salida de servidor y los presupuestos.
-4. En un universo de producción distinto, prepara los recursos de portada, audiencia, cuestionarios, permisos, dispositivos, idioma y límites. Publica primero en privado y habilita acceso público solo después de validar los pendientes de [PRUEBAS](PRUEBAS.md). Conserva una versión del lugar y una copia de configuración por lanzamiento.
+4. Para las actualizaciones, abre el lugar compartido de producción y contrasta el ID con el de esta guía antes de publicar. Comprueba los permisos, los productos y la ficha pública. Mantén las pruebas de fallo y los datos de ensayo fuera de producción. Conserva una versión del lugar y una copia de configuración por lanzamiento.
 
 ## Compras y restricciones
 
@@ -31,7 +33,7 @@ La configuración de src/shared/Config.luau contiene los IDs de las ofertas comp
 | 25, 100 y 400 gemas | 19, 59, 179 |
 | Velocidad por 15 minutos | 25 |
 
-Solo Commerce asigna ProcessReceipt. Verifica el comprador y la oferta, persiste derecho e identificador juntos y devuelve PurchaseGranted tras la escritura. Los fallos devuelven NotProcessedYet. Se reconsultan los pases en servidor al comprar. Las mascotas directas son deterministas. Si la colección se llena durante el pago, se guarda un crédito recuperable en Tienda → Robux → Mascotas. El saldo adquirido conserva su procedencia en intercambios. Los huevos con azar requieren fichas ganadas si la política de la cuenta impide usar las compradas. La estela es un pase permanente.
+Solo Commerce asigna ProcessReceipt. Verifica el comprador y la oferta, persiste derecho e identificador juntos y devuelve PurchaseGranted tras la escritura. Los fallos devuelven NotProcessedYet. Se reconsultan los pases en servidor al comprar. Las mascotas directas son deterministas. Si la colección se llena durante el pago, se guarda un crédito recuperable en la sección de mascotas de Tienda → Robux. El saldo adquirido conserva su procedencia en intercambios. Los huevos con azar requieren fichas ganadas si la política de la cuenta impide usar las compradas. La estela es un pase permanente.
 
 El chat conserva la interfaz y el filtrado de Roblox, con un prefijo VIP verificado. No hay nombres de mina personalizados ni canal de texto alternativo. Consulta [reglas de chat](https://create.roblox.com/docs/chat/guidelines) y [TextChatService](https://create.roblox.com/docs/chat/in-experience-text-chat).
 
