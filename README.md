@@ -20,6 +20,8 @@ La [guía de la actualización](docs/ACTUALIZACION.md) resume las 30 vistas y la
 
 ## Navegación
 
+Consulta el [catálogo de la tienda](docs/TIENDA.md) para ver los iconos, los precios base y los identificadores de los 24 artículos.
+
 Usa la flecha para regresar a la vista anterior o pulsa B en el mando. La X cierra el menú completo. Desplázate por las listas con la rueda o deslizando el dedo. En **Tienda → Robux** aparecen las tres monedas, las mascotas garantizadas, el VIP y los extras en una sola lista. Los botones **+** ponen el recurso elegido al principio.
 
 ## Mascotas y jefes
